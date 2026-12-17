@@ -155,8 +155,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     openApp("com.google.android.youtube", "Opening YouTube.")
                 lower.contains("open whatsapp") ->
                     openApp("com.whatsapp", "Opening WhatsApp.")
+                lower.contains("open chrome") || lower.contains("open google chrome") ->
+                    openApp("com.android.chrome", "Opening Google Chrome.")
                 lower.contains("open calculator") ->
-                    openApp("com.sec.android.app.popupcalculator", "Opening Calculator.")
+                    openCalculator()
                 lower.contains("open camera") ->
                     openCamera()
                 lower.contains("joke") ->
@@ -170,7 +172,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 else ->
                     listOf(
                         "Interesting! Could you rephrase that or ask me to check the time, battery, do math, or open an app?",
-                        "I didn't quite catch that. You can ask me for the time, date, battery level, quick math, or to open YouTube and WhatsApp.",
+                        "I didn't quite catch that. You can ask me for the time, date, battery level, quick math, or to open YouTube, WhatsApp, and Chrome.",
                         "Hmm, I'm not sure how to answer \"$clean\" yet—try asking for a joke, battery status, or a calculation."
                     ).random()
             }
@@ -180,30 +182,60 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         private fun getBatteryStatus(): String {
-            val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-            return if (level >= 0 && scale > 0) {
-                val pct = (level * 100) / scale
-                "Your battery is at $pct%."
-            } else {
-                "I couldn't read the battery level right now."
+            return try {
+                val intent = applicationContext.registerReceiver(
+                    null,
+                    IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+                )
+                val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+                if (level >= 0 && scale > 0) {
+                    val pct = (level * 100) / scale
+                    "Your battery is at $pct%."
+                } else {
+                    "I couldn't read the battery level right now."
+                }
+            } catch (e: Exception) {
+                "Battery check failed: ${e.message}"
             }
         }
 
         private fun openApp(packageName: String, successMsg: String): String {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-            return if (launchIntent != null) {
+                ?: return "That app isn't installed or isn't visible on this phone."
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runOnUiThread {
                 startActivity(launchIntent)
-                successMsg
-            } else {
-                "That app isn't installed on this phone."
             }
+            return successMsg
+        }
+
+        private fun openCalculator(): String {
+            val packages = listOf(
+                "com.sec.android.app.popupcalculator",
+                "com.google.android.calculator"
+            )
+            for (pkg in packages) {
+                val intent = packageManager.getLaunchIntentForPackage(pkg)
+                if (intent != null) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runOnUiThread {
+                        startActivity(intent)
+                    }
+                    return "Opening Calculator."
+                }
+            }
+            return "Calculator app isn't installed or isn't visible on this phone."
         }
 
         private fun openCamera(): String {
             return try {
-                startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runOnUiThread {
+                    startActivity(intent)
+                }
                 "Opening Camera."
             } catch (_: Exception) {
                 "Couldn't open the camera right now."
