@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RS-Assistant (Offline)</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #0b0f14; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
+    header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #121820; border-bottom: 1px solid #1f2937; }
+    header img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #00e5ff; }
+    #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; line-height: 1.4; }
+    .user { align-self: flex-end; background: #006d7a; }
+    .bot { align-self: flex-start; background: #1c2430; }
+    footer { display: flex; gap: 8px; padding: 12px; background: #121820; border-top: 1px solid #1f2937; }
+    input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #30363d; background: #0b0f14; color: #fff; font-size: 15px; }
+    button { padding: 12px 14px; border: none; border-radius: 10px; background: #00e5ff; color: #0b0f14; font-weight: bold; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="avatar.jpg" alt="RS" />
+    <strong>RS-Assistant (Offline)</strong>
+  </header>
+  <div id="chat">
+    <div class="msg bot">Hi! I'm running offline on your phone. Type a message or tap the mic button to speak.</div>
+  </div>
+  <footer>
+    <button onclick="startMic()">🎤</button>
+    <input id="inp" type="text" placeholder="Ask offline..." onkeydown="if(event.key==='Enter')sendMsg()" />
+    <button onclick="sendMsg()">Send</button>
+  </footer>
+  <script>
+    function addMsg(text, who) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + who;
+      div.textContent = text;
+      const chat = document.getElementById('chat');
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    function sendMsg() {
+      const inp = document.getElementById('inp');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      addMsg(text, 'user');
+      if (window.AndroidBridge) {
+        const reply = window.AndroidBridge.processCommand(text);
+        addMsg(reply, 'bot');
+      } else {
+        addMsg('Offline bridge not available.', 'bot');
+      }
+    }
+    function startMic() {
+      if (window.AndroidBridge) window.AndroidBridge.startListening();
+    }
+    function onSpeechResult(text) {
+      document.getElementById('inp').value = text;
+      sendMsg();
+    }
+  </script>
+</body>
+</html>
