@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RS-Assistant (Offline)</title>
+  <title>RS-Assistant</title>
   <style>
     body { margin: 0; font-family: sans-serif; background: #0b0f14; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
     header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #121820; border-bottom: 1px solid #1f2937; }
@@ -20,14 +20,14 @@
 <body>
   <header>
     <img src="avatar.jpg" alt="RS" />
-    <strong>RS-Assistant (Offline)</strong>
+    <strong>RS-Assistant</strong>
   </header>
   <div id="chat">
-    <div class="msg bot">Hi! I'm running offline on your phone. Type a message or tap the mic button to speak.</div>
+    <div class="msg bot">Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.</div>
   </div>
   <footer>
     <button onclick="startMic()">🎤</button>
-    <input id="inp" type="text" placeholder="Ask offline..." onkeydown="if(event.key==='Enter')sendMsg()" />
+    <input id="inp" type="text" placeholder="Ask RS-Assistant..." onkeydown="if(event.key==='Enter')sendMsg()" />
     <button onclick="sendMsg()">Send</button>
   </footer>
   <script>
@@ -49,7 +49,7 @@
         const reply = window.AndroidBridge.processCommand(text);
         addMsg(reply, 'bot');
       } else {
-        addMsg('Offline bridge not available.', 'bot');
+        addMsg('Assistant bridge not available.', 'bot');
       }
     }
     function startMic() {
