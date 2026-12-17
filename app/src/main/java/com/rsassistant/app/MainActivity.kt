@@ -35,9 +35,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val spoken = matches?.firstOrNull()
             if (!spoken.isNullOrBlank()) {
-                val escaped = spoken.replace("'", "\\'").replace("\n", " ")
+                val escaped = spoken.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
                 webView.post {
-                    webView.evaluateJavascript("if (window.onVoiceInput) window.onVoiceInput('$escaped');", null)
+                    webView.evaluateJavascript("onSpeechResult('$escaped');", null)
                 }
             }
         }
@@ -111,7 +111,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     inner class AndroidBridge {
         @JavascriptInterface
-        fun processMessage(message: String): String {
+        fun processCommand(message: String): String {
             val lower = message.trim().lowercase(Locale.getDefault())
             val reply = when {
                 lower in listOf("hi", "hello", "hey") ->
@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         @JavascriptInterface
-        fun startVoiceInput() {
+        fun startListening() {
             runOnUiThread {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
