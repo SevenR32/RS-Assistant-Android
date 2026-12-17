@@ -5,32 +5,304 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RS-Assistant</title>
   <style>
-    body { margin: 0; font-family: sans-serif; background: #0b0f14; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
-    header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #121820; border-bottom: 1px solid #1f2937; }
-    header img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #00e5ff; }
-    #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; line-height: 1.4; }
-    .user { align-self: flex-end; background: #006d7a; }
-    .bot { align-self: flex-start; background: #1c2430; }
-    footer { display: flex; gap: 8px; padding: 12px; background: #121820; border-top: 1px solid #1f2937; }
-    input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #30363d; background: #0b0f14; color: #fff; font-size: 15px; }
-    button { padding: 12px 14px; border: none; border-radius: 10px; background: #00e5ff; color: #0b0f14; font-weight: bold; font-size: 15px; }
+    :root {
+      --bg: #0b0f14;
+      --surface: #121820;
+      --border: #1f2937;
+      --text: #e6edf3;
+      --bot-bg: #1c2430;
+      --user-bg: #006d7a;
+      --accent: #00e5ff;
+      --accent-text: #0b0f14;
+      --input-bg: #0b0f14;
+    }
+
+    body[data-theme="light"] {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --bot-bg: #e8edf2;
+      --user-bg: #0969da;
+      --accent: #0969da;
+      --accent-text: #ffffff;
+      --input-bg: #f6f8fa;
+    }
+
+    body[data-theme="purple"] {
+      --bg: #0d0b14;
+      --surface: #161224;
+      --border: #2a2244;
+      --text: #ede9fe;
+      --bot-bg: #221c38;
+      --user-bg: #6d28d9;
+      --accent: #a78bfa;
+      --accent-text: #0d0b14;
+      --input-bg: #0d0b14;
+    }
+
+    body[data-theme="green"] {
+      --bg: #08120e;
+      --surface: #102019;
+      --border: #1b382c;
+      --text: #e6f4ee;
+      --bot-bg: #162c22;
+      --user-bg: #047857;
+      --accent: #10b981;
+      --accent-text: #08120e;
+      --input-bg: #08120e;
+    }
+
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header img {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+    }
+
+    .settings-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 18px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.4;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: #ffffff;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: var(--bot-bg);
+      color: var(--text);
+    }
+
+    footer {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    button.primary {
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Settings Modal */
+    #settingsModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    #settingsModal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 85%;
+      max-width: 320px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .theme-label {
+      font-size: 13px;
+      opacity: 0.75;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .theme-opt {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-opt.active {
+      border: 2px solid var(--accent);
+      font-weight: bold;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
   </style>
 </head>
-<body>
+<body data-theme="dark">
   <header>
-    <img src="avatar.jpg" alt="RS" />
-    <strong>RS-Assistant</strong>
+    <div class="brand">
+      <img src="avatar.jpg" alt="RS" />
+      <strong>RS-Assistant</strong>
+    </div>
+    <button class="settings-btn" onclick="openSettings()" title="Settings">⚙️</button>
   </header>
+
   <div id="chat">
     <div class="msg bot">Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.</div>
   </div>
+
   <footer>
-    <button onclick="startMic()">🎤</button>
+    <button class="primary" onclick="startMic()">🎤</button>
     <input id="inp" type="text" placeholder="Ask RS-Assistant..." onkeydown="if(event.key==='Enter')sendMsg()" />
-    <button onclick="sendMsg()">Send</button>
+    <button class="primary" onclick="sendMsg()">Send</button>
   </footer>
+
+  <!-- Settings Popup -->
+  <div id="settingsModal" onclick="if(event.target===this)closeSettings()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Settings</h3>
+        <button class="close-btn" onclick="closeSettings()">✕</button>
+      </div>
+      <span class="theme-label">App Theme</span>
+      <div class="theme-grid">
+        <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
+          <span class="dot" style="background:#00e5ff;"></span> Dark Cyan
+        </button>
+        <button class="theme-opt" data-value="light" onclick="setTheme('light')">
+          <span class="dot" style="background:#f4f6f9;border:1px solid #999;"></span> Light
+        </button>
+        <button class="theme-opt" data-value="purple" onclick="setTheme('purple')">
+          <span class="dot" style="background:#a78bfa;"></span> Purple
+        </button>
+        <button class="theme-opt" data-value="green" onclick="setTheme('green')">
+          <span class="dot" style="background:#10b981;"></span> Emerald
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    function applySavedTheme() {
+      const saved = localStorage.getItem('rs_theme') || 'dark';
+      setTheme(saved);
+    }
+
+    function setTheme(theme) {
+      document.body.setAttribute('data-theme', theme);
+      localStorage.setItem('rs_theme', theme);
+      document.querySelectorAll('.theme-opt').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-value') === theme);
+      });
+    }
+
+    function openSettings() {
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
     function addMsg(text, who) {
       const div = document.createElement('div');
       div.className = 'msg ' + who;
@@ -39,6 +311,7 @@
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
     }
+
     function sendMsg() {
       const inp = document.getElementById('inp');
       const text = inp.value.trim();
@@ -52,13 +325,17 @@
         addMsg('Assistant bridge not available.', 'bot');
       }
     }
+
     function startMic() {
       if (window.AndroidBridge) window.AndroidBridge.startListening();
     }
+
     function onSpeechResult(text) {
       document.getElementById('inp').value = text;
       sendMsg();
     }
+
+    applySavedTheme();
   </script>
 </body>
 </html>
