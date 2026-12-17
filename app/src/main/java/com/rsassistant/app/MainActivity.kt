@@ -3,9 +3,12 @@ package com.rsassistant.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.BatteryManager
 import android.os.Bundle
+import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
@@ -112,21 +115,114 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     inner class AndroidBridge {
         @JavascriptInterface
         fun processCommand(message: String): String {
-            val lower = message.trim().lowercase(Locale.getDefault())
+            val clean = message.trim()
+            val lower = clean.lowercase(Locale.getDefault())
+
             val reply = when {
-                lower in listOf("hi", "hello", "hey") ->
-                    "Hi! I'm RS-Assistant running offline on your phone. How can I help?"
-                lower.contains("time") ->
-                    "The current time is ${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())}."
-                lower.contains("date") || lower.contains("today") ->
-                    "Today is ${SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault()).format(Date())}."
+                lower in listOf("hi", "hello", "hey", "hii", "yo", "namaste") ->
+                    "Hi! How can I help you today?"
+                lower.contains("good morning") ->
+                    "Good morning! Ready to help whenever you need."
+                lower.contains("good afternoon") ->
+                    "Good afternoon! What can I do for you?"
+                lower.contains("good evening") ->
+                    "Good evening! How's your day going?"
+                lower.contains("good night") ->
+                    "Good night! Sleep well."
+                lower in listOf("ok", "okay", "alright", "got it", "nice", "good", "cool", "hmm", "yes", "yeah") ->
+                    listOf(
+                        "Got it! Let me know what's next.",
+                        "Sounds good!",
+                        "Alright, I'm here if you need anything else."
+                    ).random()
+                lower.contains("thank") ->
+                    listOf("You're welcome!", "Anytime!", "Happy to help.").random()
+                lower.contains("bye") || lower.contains("see you") ->
+                    "See you soon!"
                 lower.contains("who are you") || lower.contains("your name") ->
-                    "I am RS-Assistant, your offline Android assistant."
+                    "I am RS-Assistant, your personal Android assistant."
+                lower.contains("how are you") ->
+                    "I'm doing great and ready to help. How are you?"
+                lower.contains("can do it") || lower.contains("good job") || lower.contains("smart") ->
+                    "Thanks! Always getting better."
+                lower.contains("time") || lower.contains("teme") || lower.contains("tym") ->
+                    "It is ${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())}."
+                lower.contains("date") || lower.contains("today") || lower.contains("what day") ->
+                    "Today is ${SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault()).format(Date())}."
+                lower.contains("battery") || lower.contains("charge") ->
+                    getBatteryStatus()
+                lower.contains("open youtube") ->
+                    openApp("com.google.android.youtube", "Opening YouTube.")
+                lower.contains("open whatsapp") ->
+                    openApp("com.whatsapp", "Opening WhatsApp.")
+                lower.contains("open calculator") ->
+                    openApp("com.sec.android.app.popupcalculator", "Opening Calculator.")
+                lower.contains("open camera") ->
+                    openCamera()
+                lower.contains("joke") ->
+                    listOf(
+                        "Why do programmers prefer dark mode? Because light attracts bugs.",
+                        "Why did the phone go to sleep? It needed to recharge its energy.",
+                        "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads."
+                    ).random()
+                tryCalculate(lower) != null ->
+                    "The answer is ${tryCalculate(lower)}."
                 else ->
-                    "I heard: \"$message\". I'm running offline right now—try asking for the time or date."
+                    listOf(
+                        "Interesting! Could you rephrase that or ask me to check the time, battery, do math, or open an app?",
+                        "I didn't quite catch that. You can ask me for the time, date, battery level, quick math, or to open YouTube and WhatsApp.",
+                        "Hmm, I'm not sure how to answer \"$clean\" yet—try asking for a joke, battery status, or a calculation."
+                    ).random()
             }
+
             tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "rs_reply")
             return reply
+        }
+
+        private fun getBatteryStatus(): String {
+            val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            return if (level >= 0 && scale > 0) {
+                val pct = (level * 100) / scale
+                "Your battery is at $pct%."
+            } else {
+                "I couldn't read the battery level right now."
+            }
+        }
+
+        private fun openApp(packageName: String, successMsg: String): String {
+            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            return if (launchIntent != null) {
+                startActivity(launchIntent)
+                successMsg
+            } else {
+                "That app isn't installed on this phone."
+            }
+        }
+
+        private fun openCamera(): String {
+            return try {
+                startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+                "Opening Camera."
+            } catch (_: Exception) {
+                "Couldn't open the camera right now."
+            }
+        }
+
+        private fun tryCalculate(expr: String): String? {
+            val match = Regex("""(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)""").find(expr) ?: return null
+            val a = match.groupValues[1].toDoubleOrNull() ?: return null
+            val op = match.groupValues[2]
+            val b = match.groupValues[3].toDoubleOrNull() ?: return null
+            val result = when (op) {
+                "+" -> a + b
+                "-" -> a - b
+                "*", "x" -> a * b
+                "/" -> if (b != 0.0) a / b else return "undefined (cannot divide by zero)"
+                else -> return null
+            }
+            return if (result % 1.0 == 0.0) result.toLong().toString() else String.format(Locale.getDefault(), "%.2f", result)
         }
 
         @JavascriptInterface
