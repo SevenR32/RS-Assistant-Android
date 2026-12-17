@@ -24,11 +24,22 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Decode Keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > rs-assistant.jks
+
       - name: Build Signed APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk RS-Assistant.apk
+      - name: Sign APK with Permanent Keystore
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BUILD_TOOLS/apksigner sign \
+            --ks rs-assistant.jks \
+            --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
+            --ks-key-alias ${{ secrets.KEY_ALIAS }} \
+            --key-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
+            --out RS-Assistant.apk \
+            app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload RS-Assistant.apk Artifact
         uses: actions/upload-artifact@v4
