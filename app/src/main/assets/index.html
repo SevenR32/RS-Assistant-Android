@@ -15,6 +15,7 @@
       --accent: #00e5ff;
       --accent-text: #0b0f14;
       --input-bg: #0b0f14;
+      --bg-dim: 0.45;
     }
 
     body[data-theme="light"] {
@@ -56,11 +57,31 @@
     body {
       margin: 0;
       font-family: sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
       color: var(--text);
       display: flex;
       flex-direction: column;
       height: 100vh;
+      position: relative;
+    }
+
+    /* Dark overlay when a custom background image is set */
+    body.has-bg-image::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, var(--bg-dim));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header, #chat, footer {
+      position: relative;
+      z-index: 1;
     }
 
     /* Splash Screen Animation */
@@ -224,7 +245,7 @@
       border-top: 1px solid var(--border);
     }
 
-    input {
+    input[type="text"] {
       flex: 1;
       padding: 12px;
       border-radius: 10px;
@@ -293,8 +314,12 @@
     .theme-label {
       font-size: 13px;
       opacity: 0.75;
-      margin-bottom: 8px;
+      margin: 14px 0 8px 0;
       display: block;
+    }
+
+    .theme-label:first-of-type {
+      margin-top: 0;
     }
 
     .theme-grid {
@@ -328,17 +353,45 @@
       display: inline-block;
     }
 
-    .danger-btn {
-      width: 100%;
-      margin-top: 16px;
+    .bg-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .bg-btn {
+      flex: 1;
       padding: 10px;
       border-radius: 10px;
-      border: 1px solid #f85149;
-      background: rgba(248, 81, 73, 0.12);
-      color: #f85149;
-      font-size: 14px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
+      text-align: center;
+    }
+
+    .bg-btn.accent {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .dim-wrap {
+      margin-top: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dim-wrap.show {
+      display: flex;
+    }
+
+    .dim-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
     }
   </style>
 </head>
@@ -378,6 +431,7 @@
         <h3>Settings</h3>
         <button class="close-btn" onclick="closeSettings()">✕</button>
       </div>
+
       <span class="theme-label">App Theme</span>
       <div class="theme-grid">
         <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
@@ -393,12 +447,25 @@
           <span class="dot" style="background:#10b981;"></span> Emerald
         </button>
       </div>
-      <button class="danger-btn" onclick="clearChatHistory()">Clear Chat History</button>
+
+      <span class="theme-label">Background Picture</span>
+      <div class="bg-actions">
+        <label class="bg-btn accent" for="bgFileInput">Choose Photo</label>
+        <input id="bgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
+        <button class="bg-btn" type="button" onclick="resetBgImage()">Reset</button>
+      </div>
+
+      <div class="dim-wrap" id="dimWrap">
+        <span class="theme-label" style="margin:0;">Background Dimming</span>
+        <input id="dimSlider" type="range" min="0" max="0.85" step="0.05" value="0.45" oninput="setBgDim(this.value)" />
+      </div>
     </div>
   </div>
 
   <script>
     const CHAT_KEY = 'rs_chat_history';
+    const BG_IMG_KEY = 'rs_bg_image';
+    const BG_DIM_KEY = 'rs_bg_dim';
     const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
 
     function applySavedTheme() {
@@ -412,6 +479,51 @@
       document.querySelectorAll('.theme-opt').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-value') === theme);
       });
+    }
+
+    function applySavedBackground() {
+      const img = localStorage.getItem(BG_IMG_KEY);
+      const dim = localStorage.getItem(BG_DIM_KEY) || '0.45';
+      document.documentElement.style.setProperty('--bg-dim', dim);
+      document.getElementById('dimSlider').value = dim;
+
+      if (img) {
+        document.body.style.backgroundImage = `url('${img}')`;
+        document.body.classList.add('has-bg-image');
+        document.getElementById('dimWrap').classList.add('show');
+      } else {
+        document.body.style.backgroundImage = '';
+        document.body.classList.remove('has-bg-image');
+        document.getElementById('dimWrap').classList.remove('show');
+      }
+    }
+
+    function handleBgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        try {
+          localStorage.setItem(BG_IMG_KEY, dataUrl);
+        } catch (err) {
+          alert('Image is too large to save. Please pick a smaller picture.');
+          return;
+        }
+        applySavedBackground();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setBgDim(val) {
+      document.documentElement.style.setProperty('--bg-dim', val);
+      localStorage.setItem(BG_DIM_KEY, val);
+    }
+
+    function resetBgImage() {
+      localStorage.removeItem(BG_IMG_KEY);
+      document.getElementById('bgFileInput').value = '';
+      applySavedBackground();
     }
 
     function openSettings() {
@@ -464,12 +576,6 @@
       saveMessage(text, who);
     }
 
-    function clearChatHistory() {
-      localStorage.removeItem(CHAT_KEY);
-      loadChatHistory();
-      closeSettings();
-    }
-
     function sendMsg() {
       const inp = document.getElementById('inp');
       const text = inp.value.trim();
@@ -494,6 +600,7 @@
     }
 
     applySavedTheme();
+    applySavedBackground();
     loadChatHistory();
 
     setTimeout(() => {
