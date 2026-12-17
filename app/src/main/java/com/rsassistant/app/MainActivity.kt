@@ -170,11 +170,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 tryCalculate(lower) != null ->
                     "The answer is ${tryCalculate(lower)}."
                 else ->
-                    listOf(
-                        "Interesting! Could you rephrase that or ask me to check the time, battery, do math, or open an app?",
-                        "I didn't quite catch that. You can ask me for the time, date, battery level, quick math, or to open YouTube, WhatsApp, and Chrome.",
-                        "Hmm, I'm not sure how to answer \"$clean\" yet—try asking for a joke, battery status, or a calculation."
-                    ).random()
+                    if (isQuestion(lower)) {
+                        "I don't know."
+                    } else {
+                        "I am unable to do this or am not prepared to do this."
+                    }
             }
 
             tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "rs_reply")
@@ -255,6 +255,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 else -> return null
             }
             return if (result % 1.0 == 0.0) result.toLong().toString() else String.format(Locale.getDefault(), "%.2f", result)
+        }
+
+        private fun isQuestion(text: String): Boolean {
+            if (text.endsWith("?")) return true
+            val questionStarters = listOf(
+                "what ", "what's ", "who ", "who's ", "where ", "where's ",
+                "when ", "when's ", "why ", "how ", "which ", "is ", "are ",
+                "am ", "was ", "were ", "can ", "could ", "do ", "does ",
+                "did ", "will ", "would ", "should ", "tell me about "
+            )
+            return questionStarters.any { text.startsWith(it) }
         }
 
         @JavascriptInterface
