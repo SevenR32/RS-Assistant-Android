@@ -24,11 +24,49 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Download Sherpa-ONNX & Piper Voice Model
+        run: |
+          set -e
+          mkdir -p app/src/main/assets/tts-model
+          mkdir -p app/src/main/jniLibs
+          mkdir -p app/src/main/java/com/k2fsa/sherpa/onnx
+
+          # 1. Download and extract Sherpa-ONNX Android native libraries (.so)
+          curl -fL -o sherpa-onnx-android.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
+          tar -xjf sherpa-onnx-android.tar.bz2
+          cp -r jniLibs/* app/src/main/jniLibs/ 2>/dev/null || find . -maxdepth 3 -name "jniLibs" -exec cp -r {}/* app/src/main/jniLibs/ \;
+          rm -rf sherpa-onnx-android.tar.bz2 jniLibs
+
+          # 2. Download ALL Sherpa-ONNX Kotlin API files (Tts.kt + helpers)
+          curl -fL -o sherpa-src.tar.gz "https://github.com/k2-fsa/sherpa-onnx/archive/refs/heads/master.tar.gz"
+          tar -xzf sherpa-src.tar.gz "sherpa-onnx-master/sherpa-onnx/kotlin-api"
+          cp sherpa-onnx-master/sherpa-onnx/kotlin-api/*.kt app/src/main/java/com/k2fsa/sherpa/onnx/
+          rm -rf sherpa-src.tar.gz sherpa-onnx-master
+
+          # 3. Download and extract Piper English voice model (en_US-lessac-medium)
+          curl -fL -o piper-model.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2"
+          tar -xjf piper-model.tar.bz2
+          cp vits-piper-en_US-lessac-medium/en_US-lessac-medium.onnx app/src/main/assets/tts-model/
+          cp vits-piper-en_US-lessac-medium/tokens.txt app/src/main/assets/tts-model/
+          cp -r vits-piper-en_US-lessac-medium/espeak-ng-data app/src/main/assets/tts-model/
+          rm -rf piper-model.tar.bz2 vits-piper-en_US-lessac-medium
+
+      - name: Decode Keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > rs-assistant.jks
+
       - name: Build Signed APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk RS-Assistant.apk
+      - name: Sign APK with Permanent Keystore
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BUILD_TOOLS/apksigner sign \
+            --ks rs-assistant.jks \
+            --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
+            --ks-key-alias ${{ secrets.KEY_ALIAS }} \
+            --key-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
+            --out RS-Assistant.apk \
+            app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload RS-Assistant.apk Artifact
         uses: actions/upload-artifact@v4
