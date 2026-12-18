@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
+    private var offlineTts: OfflineTtsManager? = null
+    private var currentRate: Float = 1.0f
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val speechLauncher = registerForActivityResult(
@@ -70,6 +72,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         window.navigationBarColor = Color.BLACK
 
         tts = TextToSpeech(this, this)
+        offlineTts = OfflineTtsManager(this).also { it.init() }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
@@ -148,6 +151,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()
+        offlineTts?.release()
         super.onDestroy()
     }
 
@@ -216,7 +220,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
             }
 
-            tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "rs_reply")
+            if (offlineTts?.speak(reply, currentRate) != true) {
+                tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "rs_reply")
+            }
             return reply
         }
 
@@ -323,13 +329,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun setVoiceSettings(pitch: Float, rate: Float) {
+            currentRate = rate
             tts?.setPitch(pitch)
             tts?.setSpeechRate(rate)
         }
 
         @JavascriptInterface
         fun speakTest(text: String) {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rs_test")
+            if (offlineTts?.speak(text, currentRate) != true) {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rs_test")
+            }
         }
 
         @JavascriptInterface
