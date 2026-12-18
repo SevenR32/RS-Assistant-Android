@@ -331,5 +331,37 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun speakTest(text: String) {
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rs_test")
         }
+
+        @JavascriptInterface
+        fun getAvailableVoices(): String {
+            val voices = tts?.voices ?: return "[]"
+            val list = voices
+                .filter { it.locale.language == "en" }
+                .sortedBy { it.name }
+                .take(15)
+                .map { v ->
+                    val label = v.name
+                        .replace("en-in-x-", "IN ")
+                        .replace("en-us-x-", "US ")
+                        .replace("en-gb-x-", "UK ")
+                        .replace("-local", "")
+                        .replace("-network", " (HD)")
+                        .replace("\"", "")
+                    """{"name":"${v.name}","label":"$label"}"""
+                }
+            return "[${list.joinToString(",")}]"
+        }
+
+        @JavascriptInterface
+        fun setVoiceByName(voiceName: String) {
+            if (voiceName.isBlank()) {
+                tts?.language = Locale.getDefault()
+                return
+            }
+            val match = tts?.voices?.firstOrNull { it.name == voiceName }
+            if (match != null) {
+                tts?.voice = match
+            }
+        }
     }
 }
