@@ -40,10 +40,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spoken = matches?.firstOrNull()
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
             if (!spoken.isNullOrBlank()) {
-                val escaped = spoken.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
+                val escaped = spoken
+                    .replace("\\", "\\\\")
+                    .replace("'", "\\'")
+                    .replace("\n", " ")
                 webView.post {
                     webView.evaluateJavascript("onSpeechResult('$escaped');", null)
                 }
@@ -54,9 +58,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val results: Array<Uri>? = if (result.resultCode == RESULT_OK) {
-            val uri = result.data?.data
-            if (uri != null) arrayOf(uri) else null
+        val results = if (result.resultCode == RESULT_OK) {
+            result.data?.data?.let { arrayOf(it) }
         } else {
             null
         }
@@ -92,9 +95,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             settings.cacheMode = WebSettings.LOAD_DEFAULT
 
             addJavascriptInterface(AndroidBridge(), "AndroidBridge")
-
             webViewClient = WebViewClient()
-
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
@@ -144,7 +145,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (status == TextToSpeech.SUCCESS) {
             tts?.language = Locale.getDefault()
             tts?.setPitch(1.0f)
-            tts?.setSpeechRate(1.0f)
+            tts?.setSpeechRate(currentRate)
         }
     }
 
@@ -155,11 +156,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 
+    private fun speakText(text: String, utteranceId: String) {
+        offlineTts?.stop()
+        tts?.stop()
+        if (offlineTts?.speak(text, currentRate) != true) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        }
+    }
+
     inner class AndroidBridge {
         @JavascriptInterface
         fun processCommand(message: String): String {
-            val clean = message.trim()
-            val lower = clean.lowercase(Locale.getDefault())
+            val lower = message.trim().lowercase(Locale.getDefault())
+            val calcResult = tryCalculate(lower)
 
             val reply = when {
                 lower in listOf("hi", "hello", "hey", "hii", "yo", "namaste") ->
@@ -210,19 +219,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         "Why did the phone go to sleep? It needed to recharge its energy.",
                         "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads."
                     ).random()
-                tryCalculate(lower) != null ->
-                    "The answer is ${tryCalculate(lower)}."
+                calcResult != null ->
+                    "The answer is $calcResult."
+                isQuestion(lower) ->
+                    "I don't know."
                 else ->
-                    if (isQuestion(lower)) {
-                        "I don't know."
-                    } else {
-                        "I am unable to do this or am not prepared to do this."
-                    }
+                    "I am unable to do this or am not prepared to do this."
             }
 
-            if (offlineTts?.speak(reply, currentRate) != true) {
-                tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "rs_reply")
-            }
+            speakText(reply, "rs_reply")
             return reply
         }
 
@@ -235,8 +240,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
                 val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
                 if (level >= 0 && scale > 0) {
-                    val pct = (level * 100) / scale
-                    "Your battery is at $pct%."
+                    "Your battery is at ${(level * 100) / scale}%."
                 } else {
                     "I couldn't read the battery level right now."
                 }
@@ -249,9 +253,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
                 ?: return "That app isn't installed or isn't visible on this phone."
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runOnUiThread {
-                startActivity(launchIntent)
-            }
+            runOnUiThread { startActivity(launchIntent) }
             return successMsg
         }
 
@@ -264,9 +266,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val intent = packageManager.getLaunchIntentForPackage(pkg)
                 if (intent != null) {
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    runOnUiThread {
-                        startActivity(intent)
-                    }
+                    runOnUiThread { startActivity(intent) }
                     return "Opening Calculator."
                 }
             }
@@ -278,9 +278,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                runOnUiThread {
-                    startActivity(intent)
-                }
+                runOnUiThread { startActivity(intent) }
                 "Opening Camera."
             } catch (_: Exception) {
                 "Couldn't open the camera right now."
@@ -288,7 +286,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         private fun tryCalculate(expr: String): String? {
-            val match = Regex("""(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)""").find(expr) ?: return null
+            val match = Regex("""(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)""")
+                .find(expr) ?: return null
             val a = match.groupValues[1].toDoubleOrNull() ?: return null
             val op = match.groupValues[2]
             val b = match.groupValues[3].toDoubleOrNull() ?: return null
@@ -299,7 +298,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 "/" -> if (b != 0.0) a / b else return "undefined (cannot divide by zero)"
                 else -> return null
             }
-            return if (result % 1.0 == 0.0) result.toLong().toString() else String.format(Locale.getDefault(), "%.2f", result)
+            return if (result % 1.0 == 0.0) {
+                result.toLong().toString()
+            } else {
+                String.format(Locale.getDefault(), "%.2f", result)
+            }
         }
 
         private fun isQuestion(text: String): Boolean {
@@ -317,7 +320,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun startListening() {
             runOnUiThread {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                    )
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
                 }
                 try {
@@ -329,16 +335,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun setVoiceSettings(pitch: Float, rate: Float) {
-            currentRate = rate
+            currentRate = rate.coerceIn(0.5f, 2.0f)
             tts?.setPitch(pitch)
-            tts?.setSpeechRate(rate)
+            tts?.setSpeechRate(currentRate)
         }
 
         @JavascriptInterface
         fun speakTest(text: String) {
-            if (offlineTts?.speak(text, currentRate) != true) {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rs_test")
-            }
+            speakText(text, "rs_test")
         }
 
         @JavascriptInterface
@@ -367,9 +371,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 tts?.language = Locale.getDefault()
                 return
             }
-            val match = tts?.voices?.firstOrNull { it.name == voiceName }
-            if (match != null) {
-                tts?.voice = match
+            tts?.voices?.firstOrNull { it.name == voiceName }?.let {
+                tts?.voice = it
             }
         }
     }
