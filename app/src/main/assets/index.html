@@ -69,7 +69,6 @@
       position: relative;
     }
 
-    /* Dark overlay when a custom background image is set */
     body.has-bg-image::before {
       content: "";
       position: fixed;
@@ -185,15 +184,27 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .brand {
+    .brand-btn {
       display: flex;
       align-items: center;
       gap: 12px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 4px 6px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 16px;
+    }
+
+    .brand-btn:active {
+      background: rgba(255, 255, 255, 0.08);
     }
 
     header img {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       object-fit: cover;
       border: 2px solid var(--accent);
@@ -286,8 +297,10 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
-      width: 85%;
-      max-width: 320px;
+      width: 86%;
+      max-width: 340px;
+      max-height: 85vh;
+      overflow-y: auto;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
 
@@ -295,7 +308,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .modal-header h3 {
@@ -311,15 +324,22 @@
       cursor: pointer;
     }
 
-    .theme-label {
-      font-size: 13px;
-      opacity: 0.75;
-      margin: 14px 0 8px 0;
-      display: block;
+    .settings-section {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
     }
 
-    .theme-label:first-of-type {
-      margin-top: 0;
+    .settings-section:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    .theme-label {
+      font-size: 13px;
+      font-weight: bold;
+      opacity: 0.85;
+      margin: 0 0 10px 0;
+      display: block;
     }
 
     .theme-grid {
@@ -378,6 +398,33 @@
       border-color: var(--accent);
     }
 
+    .identity-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .identity-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+
+    .name-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
     .dim-wrap {
       margin-top: 12px;
       display: none;
@@ -402,17 +449,17 @@
     <div class="ring-wrap">
       <div class="ring-glow"></div>
       <div class="ring-spin"></div>
-      <img class="ring-avatar" src="avatar.jpg" alt="RS-Assistant" />
+      <img id="splashLogo" class="ring-avatar" src="avatar.jpg" alt="RS-Assistant" />
     </div>
-    <h1 class="splash-title">RS-Assistant</h1>
+    <h1 id="splashTitle" class="splash-title">RS-Assistant</h1>
     <div class="splash-status">[INITIALIZING]</div>
   </div>
 
   <header>
-    <div class="brand">
-      <img src="avatar.jpg" alt="RS" />
-      <strong>RS-Assistant</strong>
-    </div>
+    <button class="brand-btn" onclick="openSettings('identitySection')" title="Customize logo & name">
+      <img id="headerLogo" src="avatar.jpg" alt="RS" />
+      <strong id="headerName">RS-Assistant</strong>
+    </button>
     <button class="settings-btn" onclick="openSettings()" title="Settings">⚙️</button>
   </header>
 
@@ -432,32 +479,53 @@
         <button class="close-btn" onclick="closeSettings()">✕</button>
       </div>
 
-      <span class="theme-label">App Theme</span>
-      <div class="theme-grid">
-        <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
-          <span class="dot" style="background:#00e5ff;"></span> Dark Cyan
-        </button>
-        <button class="theme-opt" data-value="light" onclick="setTheme('light')">
-          <span class="dot" style="background:#f4f6f9;border:1px solid #999;"></span> Light
-        </button>
-        <button class="theme-opt" data-value="purple" onclick="setTheme('purple')">
-          <span class="dot" style="background:#a78bfa;"></span> Purple
-        </button>
-        <button class="theme-opt" data-value="green" onclick="setTheme('green')">
-          <span class="dot" style="background:#10b981;"></span> Emerald
-        </button>
+      <!-- Separate Section: App Identity (Logo & Name) -->
+      <div class="settings-section" id="identitySection">
+        <span class="theme-label">App Logo &amp; Name</span>
+        <div class="identity-row">
+          <img id="previewLogo" class="identity-preview" src="avatar.jpg" alt="Logo preview" />
+          <input id="appNameInput" class="name-input" type="text" placeholder="Enter app name" maxlength="30" />
+        </div>
+        <div class="bg-actions">
+          <label class="bg-btn accent" for="logoFileInput">Change Logo</label>
+          <input id="logoFileInput" type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)" />
+          <button class="bg-btn" type="button" onclick="saveAppName()">Save Name</button>
+          <button class="bg-btn" type="button" onclick="resetIdentity()">Reset</button>
+        </div>
       </div>
 
-      <span class="theme-label">Background Picture</span>
-      <div class="bg-actions">
-        <label class="bg-btn accent" for="bgFileInput">Choose Photo</label>
-        <input id="bgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
-        <button class="bg-btn" type="button" onclick="resetBgImage()">Reset</button>
+      <!-- App Theme Section -->
+      <div class="settings-section">
+        <span class="theme-label">App Theme</span>
+        <div class="theme-grid">
+          <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
+            <span class="dot" style="background:#00e5ff;"></span> Dark Cyan
+          </button>
+          <button class="theme-opt" data-value="light" onclick="setTheme('light')">
+            <span class="dot" style="background:#f4f6f9;border:1px solid #999;"></span> Light
+          </button>
+          <button class="theme-opt" data-value="purple" onclick="setTheme('purple')">
+            <span class="dot" style="background:#a78bfa;"></span> Purple
+          </button>
+          <button class="theme-opt" data-value="green" onclick="setTheme('green')">
+            <span class="dot" style="background:#10b981;"></span> Emerald
+          </button>
+        </div>
       </div>
 
-      <div class="dim-wrap" id="dimWrap">
-        <span class="theme-label" style="margin:0;">Background Dimming</span>
-        <input id="dimSlider" type="range" min="0" max="0.85" step="0.05" value="0.45" oninput="setBgDim(this.value)" />
+      <!-- Background Picture Section -->
+      <div class="settings-section">
+        <span class="theme-label">Background Picture</span>
+        <div class="bg-actions">
+          <label class="bg-btn accent" for="bgFileInput">Choose Photo</label>
+          <input id="bgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
+          <button class="bg-btn" type="button" onclick="resetBgImage()">Reset</button>
+        </div>
+
+        <div class="dim-wrap" id="dimWrap">
+          <span class="theme-label" style="margin:0;">Background Dimming</span>
+          <input id="dimSlider" type="range" min="0" max="0.85" step="0.05" value="0.45" oninput="setBgDim(this.value)" />
+        </div>
       </div>
     </div>
   </div>
@@ -466,7 +534,57 @@
     const CHAT_KEY = 'rs_chat_history';
     const BG_IMG_KEY = 'rs_bg_image';
     const BG_DIM_KEY = 'rs_bg_dim';
+    const APP_NAME_KEY = 'rs_app_name';
+    const APP_LOGO_KEY = 'rs_app_logo';
+    const DEFAULT_NAME = 'RS-Assistant';
+    const DEFAULT_LOGO = 'avatar.jpg';
     const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
+
+    function applySavedIdentity() {
+      const name = localStorage.getItem(APP_NAME_KEY) || DEFAULT_NAME;
+      const logo = localStorage.getItem(APP_LOGO_KEY) || DEFAULT_LOGO;
+
+      document.title = name;
+      document.getElementById('headerName').textContent = name;
+      document.getElementById('splashTitle').textContent = name;
+      document.getElementById('appNameInput').value = name;
+      document.getElementById('inp').placeholder = `Ask ${name}...`;
+
+      document.getElementById('headerLogo').src = logo;
+      document.getElementById('splashLogo').src = logo;
+      document.getElementById('previewLogo').src = logo;
+    }
+
+    function saveAppName() {
+      const raw = document.getElementById('appNameInput').value.trim();
+      const finalName = raw || DEFAULT_NAME;
+      localStorage.setItem(APP_NAME_KEY, finalName);
+      applySavedIdentity();
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        try {
+          localStorage.setItem(APP_LOGO_KEY, dataUrl);
+        } catch (err) {
+          alert('Image is too large to save. Please pick a smaller logo.');
+          return;
+        }
+        applySavedIdentity();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetIdentity() {
+      localStorage.removeItem(APP_NAME_KEY);
+      localStorage.removeItem(APP_LOGO_KEY);
+      document.getElementById('logoFileInput').value = '';
+      applySavedIdentity();
+    }
 
     function applySavedTheme() {
       const saved = localStorage.getItem('rs_theme') || 'dark';
@@ -526,8 +644,12 @@
       applySavedBackground();
     }
 
-    function openSettings() {
+    function openSettings(focusSectionId) {
       document.getElementById('settingsModal').classList.add('open');
+      if (focusSectionId) {
+        const el = document.getElementById(focusSectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function closeSettings() {
@@ -599,6 +721,7 @@
       sendMsg();
     }
 
+    applySavedIdentity();
     applySavedTheme();
     applySavedBackground();
     loadChatHistory();
