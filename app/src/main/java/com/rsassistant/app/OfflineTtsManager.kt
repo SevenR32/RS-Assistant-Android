@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
@@ -12,22 +13,35 @@ import java.util.concurrent.Executors
 
 class OfflineTtsManager(private val context: Context) {
 
-    private var tts: OfflineTts? = null
+    private companion object {
+        const val TAG = "OfflineTtsManager"
+        const val MODEL_DIR = "tts-model"
+        const val MODEL_FILE = "$MODEL_DIR/en_US-lessac-medium.onnx"
+        const val TOKENS_FILE = "$MODEL_DIR/tokens.txt"
+        const val DATA_DIR = "$MODEL_DIR/espeak-ng-data"
+    }
+
     private val executor = Executors.newSingleThreadExecutor()
-    private var audioTrack: AudioTrack? = null
-    @Volatile var isReady: Boolean = false
+    private val audioLock = Any()
+
+    @Volatile
+    private var tts: OfflineTts? = null
+
+    @Volatile
+    var isReady: Boolean = false
         private set
+
+    private var audioTrack: AudioTrack? = null
 
     fun init() {
         executor.execute {
             try {
-                val modelDir = "tts-model"
                 val config = OfflineTtsConfig(
                     model = OfflineTtsModelConfig(
                         vits = OfflineTtsVitsModelConfig(
-                            model = "$modelDir/en_US-lessac-medium.onnx",
-                            tokens = "$modelDir/tokens.txt",
-                            dataDir = "$modelDir/espeak-ng-data"
+                            model = MODEL_FILE,
+                            tokens = TOKENS_FILE,
+                            dataDir = DATA_DIR
                         ),
                         numThreads = 2,
                         debug = false
@@ -35,65 +49,97 @@ class OfflineTtsManager(private val context: Context) {
                 )
                 tts = OfflineTts(assetManager = context.assets, config = config)
                 isReady = true
+                Log.d(TAG, "Offline Piper TTS initialized successfully.")
             } catch (e: Exception) {
-                e.printStackTrace()
                 isReady = false
+                Log.e(TAG, "Failed to initialize Offline Piper TTS: ${e.message}", e)
             }
         }
     }
 
     fun speak(text: String, speed: Float = 1.0f): Boolean {
-        if (text.isBlank() || !isReady) return false
+        val cleanText = text.trim()
+        if (cleanText.isEmpty() || !isReady) return false
+
+        val safeSpeed = speed.coerceIn(0.5f, 2.0f)
         executor.execute {
             val engine = tts ?: return@execute
             try {
-                val audio = engine.generate(text = text, sid = 0, speed = speed)
-                playAudio(audio.samples, audio.sampleRate)
+                val audio = engine.generate(text = cleanText, sid = 0, speed = safeSpeed)
+                if (audio.samples.isNotEmpty() && audio.sampleRate > 0) {
+                    playAudio(audio.samples, audio.sampleRate)
+                }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.e(TAG, "Error generating speech: ${e.message}", e)
             }
         }
         return true
     }
 
-    private fun playAudio(samples: FloatArray, sampleRate: Int) {
-        audioTrack?.stop()
-        audioTrack?.release()
+    fun stop() {
+        synchronized(audioLock) {
+            releaseAudioTrackLocked()
+        }
+    }
 
+    private fun playAudio(samples: FloatArray, sampleRate: Int) {
         val pcm = ShortArray(samples.size) { i ->
             (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
         }
-
         val bufferSize = pcm.size * 2
         if (bufferSize <= 0) return
 
-        audioTrack = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        synchronized(audioLock) {
+            releaseAudioTrackLocked()
+            try {
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(bufferSize)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setBufferSizeInBytes(bufferSize)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-            .apply {
-                write(pcm, 0, pcm.size)
-                play()
+
+                track.write(pcm, 0, pcm.size)
+                track.play()
+                audioTrack = track
+            } catch (e: Exception) {
+                Log.e(TAG, "AudioTrack playback failed: ${e.message}", e)
             }
+        }
+    }
+
+    private fun releaseAudioTrackLocked() {
+        audioTrack?.let { track ->
+            try {
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.stop()
+                }
+            } catch (_: IllegalStateException) {
+            } finally {
+                track.release()
+            }
+        }
+        audioTrack = null
     }
 
     fun release() {
-        audioTrack?.stop()
-        audioTrack?.release()
+        isReady = false
+        stop()
+        executor.execute {
+            tts?.release()
+            tts = null
+        }
         executor.shutdown()
-        tts?.release()
     }
 }
