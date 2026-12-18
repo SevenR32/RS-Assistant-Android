@@ -26,21 +26,25 @@ jobs:
 
       - name: Download Sherpa-ONNX & Piper Voice Model
         run: |
+          set -e
           mkdir -p app/src/main/assets/tts-model
           mkdir -p app/src/main/jniLibs
           mkdir -p app/src/main/java/com/k2fsa/sherpa/onnx
 
           # 1. Download and extract Sherpa-ONNX Android native libraries (.so)
-          curl -L -o sherpa-onnx-android.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
+          curl -fL -o sherpa-onnx-android.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
           tar -xjf sherpa-onnx-android.tar.bz2
-          cp -r jniLibs/* app/src/main/jniLibs/ 2>/dev/null || true
+          cp -r jniLibs/* app/src/main/jniLibs/
           rm -rf sherpa-onnx-android.tar.bz2 jniLibs
 
-          # 2. Download the Sherpa-ONNX Kotlin TTS wrapper files (needed by OfflineTtsManager.kt)
-          curl -L -o app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/master/sherpa-onnx/kotlin-api/Tts.kt"
+          # 2. Download ALL Sherpa-ONNX Kotlin API files (Tts.kt + helpers)
+          curl -fL -o sherpa-src.tar.gz "https://github.com/k2-fsa/sherpa-onnx/archive/refs/heads/master.tar.gz"
+          tar -xzf sherpa-src.tar.gz --strip-components=3 "sherpa-onnx-master/sherpa-onnx/kotlin-api"
+          cp kotlin-api/*.kt app/src/main/java/com/k2fsa/sherpa/onnx/
+          rm -rf sherpa-src.tar.gz kotlin-api
 
           # 3. Download and extract Piper English voice model (en_US-lessac-medium)
-          curl -L -o piper-model.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2"
+          curl -fL -o piper-model.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2"
           tar -xjf piper-model.tar.bz2
           cp vits-piper-en_US-lessac-medium/en_US-lessac-medium.onnx app/src/main/assets/tts-model/
           cp vits-piper-en_US-lessac-medium/tokens.txt app/src/main/assets/tts-model/
