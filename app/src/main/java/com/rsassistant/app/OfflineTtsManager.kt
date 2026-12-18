@@ -57,20 +57,33 @@ class OfflineTtsManager(private val context: Context) {
         }
     }
 
-    fun speak(text: String, speed: Float = 1.0f): Boolean {
+    fun speak(
+        text: String,
+        speed: Float = 1.0f,
+        onError: (() -> Unit)? = null
+    ): Boolean {
         val cleanText = text.trim()
         if (cleanText.isEmpty() || !isReady) return false
 
         val safeSpeed = speed.coerceIn(0.5f, 2.0f)
         executor.execute {
-            val engine = tts ?: return@execute
+            val engine = tts
+            if (engine == null) {
+                onError?.invoke()
+                return@execute
+            }
             try {
                 val audio = engine.generate(text = cleanText, sid = 0, speed = safeSpeed)
                 if (audio.samples.isNotEmpty() && audio.sampleRate > 0) {
-                    playAudio(audio.samples, audio.sampleRate)
+                    val played = playAudio(audio.samples, audio.sampleRate)
+                    if (!played) onError?.invoke()
+                } else {
+                    Log.e(TAG, "Generated audio was empty.")
+                    onError?.invoke()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error generating speech: ${e.message}", e)
+                onError?.invoke()
             }
         }
         return true
@@ -82,20 +95,25 @@ class OfflineTtsManager(private val context: Context) {
         }
     }
 
-    private fun playAudio(samples: FloatArray, sampleRate: Int) {
+    private fun playAudio(samples: FloatArray, sampleRate: Int): Boolean {
         val pcm = ShortArray(samples.size) { i ->
             (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
         }
-        val bufferSize = pcm.size * 2
-        if (bufferSize <= 0) return
+        val minBufferSize = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        val bufferSize = maxOf(minBufferSize, pcm.size * 2)
+        if (bufferSize <= 0) return false
 
         synchronized(audioLock) {
             releaseAudioTrackLocked()
-            try {
+            return try {
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
@@ -107,14 +125,16 @@ class OfflineTtsManager(private val context: Context) {
                             .build()
                     )
                     .setBufferSizeInBytes(bufferSize)
-                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
 
-                track.write(pcm, 0, pcm.size)
                 track.play()
+                val written = track.write(pcm, 0, pcm.size)
                 audioTrack = track
+                written > 0
             } catch (e: Exception) {
                 Log.e(TAG, "AudioTrack playback failed: ${e.message}", e)
+                false
             }
         }
     }
