@@ -277,7 +277,7 @@
       cursor: pointer;
     }
 
-    /* Shared Modal Overlay (Profile & Settings) */
+    /* Shared Modal Overlay (Profile & History popups) */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -285,7 +285,7 @@
       background: rgba(0, 0, 0, 0.65);
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      z-index: 300;
     }
 
     .modal-overlay.open {
@@ -324,14 +324,152 @@
       cursor: pointer;
     }
 
-    .settings-section {
-      padding: 12px 0;
-      border-top: 1px solid var(--border);
+    /* Full-Screen Vertical Settings (Main + Sub-pages) */
+    .settings-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      flex-direction: column;
     }
 
-    .settings-section:first-of-type {
-      border-top: none;
-      padding-top: 4px;
+    .settings-screen.open {
+      display: flex;
+    }
+
+    .settings-hero {
+      background: linear-gradient(135deg, var(--accent), var(--user-bg));
+      color: #ffffff;
+      padding: 16px 18px 24px 18px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .settings-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .settings-topbar h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+
+    .nav-icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #ffffff;
+      font-size: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-profile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hero-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+
+    .hero-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hero-name {
+      font-size: 17px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-sub {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .settings-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .menu-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .menu-row:active {
+      opacity: 0.8;
+    }
+
+    .menu-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .menu-label {
+      flex: 1;
+    }
+
+    .menu-arrow {
+      font-size: 18px;
+      opacity: 0.55;
+      color: var(--accent);
+    }
+
+    .subpage {
+      display: none;
+    }
+
+    .subpage.active {
+      display: block;
     }
 
     .theme-label {
@@ -445,6 +583,73 @@
       width: 100%;
       accent-color: var(--accent);
     }
+
+    .voice-select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    /* Chat History List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .history-item.active {
+      border-color: var(--accent);
+    }
+
+    .history-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-title {
+      font-size: 13px;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-date {
+      font-size: 11px;
+      opacity: 0.65;
+      margin-top: 2px;
+    }
+
+    .history-del {
+      background: transparent;
+      border: none;
+      color: #f85149;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -466,7 +671,10 @@
       <img id="headerLogo" src="avatar.jpg" alt="RS" />
       <strong id="headerName">RS-Assistant</strong>
     </button>
-    <button class="settings-btn" onclick="openSettings()" title="Settings">⚙️</button>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="settings-btn" onclick="openHistory()" title="Chat History">🕒</button>
+      <button class="settings-btn" onclick="openSettings()" title="Settings">⚙️</button>
+    </div>
   </header>
 
   <div id="chat"></div>
@@ -497,17 +705,71 @@
     </div>
   </div>
 
-  <!-- 2. Settings Popup (Theme & Other Settings) -->
-  <div id="settingsModal" class="modal-overlay" onclick="if(event.target===this)closeSettings()">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Settings</h3>
-        <button class="close-btn" onclick="closeSettings()">✕</button>
+  <!-- 2. Full-Screen Vertical Settings -->
+  <div id="settingsModal" class="settings-screen">
+    <!-- Top Header Card -->
+    <div class="settings-hero">
+      <div class="settings-topbar">
+        <button class="nav-icon-btn" id="settingsBackBtn" onclick="settingsGoBack()" title="Back">←</button>
+        <h3 id="settingsTitle">SETTINGS</h3>
+        <button class="nav-icon-btn" onclick="closeSettings()" title="Close">✕</button>
       </div>
 
-      <!-- Theme Settings Section -->
-      <div class="settings-section">
-        <span class="theme-label">Theme Settings</span>
+      <!-- Profile summary shown only on main menu -->
+      <div class="hero-profile" id="settingsHeroProfile" onclick="openSubpage('profileSub', 'PROFILE')" style="cursor:pointer;">
+        <img id="settingsHeroLogo" class="hero-avatar" src="avatar.jpg" alt="Logo" />
+        <div class="hero-meta">
+          <div class="hero-name" id="settingsHeroName">RS-Assistant</div>
+          <div class="hero-sub">Tap to edit logo &amp; name</div>
+        </div>
+        <span style="font-size:18px;opacity:0.9;">✎</span>
+      </div>
+    </div>
+
+    <div class="settings-body">
+      <!-- Main Vertical Menu -->
+      <div id="settingsMainMenu" class="menu-list">
+        <button class="menu-row" onclick="openSubpage('profileSub', 'PROFILE')">
+          <span class="menu-icon">👤</span>
+          <span class="menu-label">Profile &amp; Branding</span>
+          <span class="menu-arrow">›</span>
+        </button>
+
+        <button class="menu-row" onclick="openSubpage('themeSub', 'THEME')">
+          <span class="menu-icon">🎨</span>
+          <span class="menu-label">Theme &amp; Background</span>
+          <span class="menu-arrow">›</span>
+        </button>
+
+        <button class="menu-row" onclick="openSubpage('voiceSub', 'VOICE &amp; ASSISTANT')">
+          <span class="menu-icon">🔊</span>
+          <span class="menu-label">Voice &amp; Assistant</span>
+          <span class="menu-arrow">›</span>
+        </button>
+
+        <button class="menu-row" onclick="openSubpage('chatsSub', 'CHAT HISTORY')">
+          <span class="menu-icon">🕒</span>
+          <span class="menu-label">Chat History</span>
+          <span class="menu-arrow">›</span>
+        </button>
+      </div>
+
+      <!-- Sub-page 1: Profile -->
+      <div id="profileSub" class="subpage">
+        <div class="identity-row">
+          <img id="subPreviewLogo" class="identity-preview" src="avatar.jpg" alt="Logo preview" />
+          <input id="subAppNameInput" class="name-input" type="text" placeholder="Enter app name" maxlength="30" />
+        </div>
+        <div class="bg-actions">
+          <label class="bg-btn accent" for="logoFileInput">Change Logo</label>
+          <button class="bg-btn" type="button" onclick="saveSubAppName()">Save Name</button>
+          <button class="bg-btn" type="button" onclick="resetIdentity()">Reset</button>
+        </div>
+      </div>
+
+      <!-- Sub-page 2: Theme & Background -->
+      <div id="themeSub" class="subpage">
+        <span class="theme-label">App Color</span>
         <div class="theme-grid">
           <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
             <span class="dot" style="background:#00e5ff;"></span> Dark Cyan
@@ -523,7 +785,7 @@
           </button>
         </div>
 
-        <span class="theme-label" style="margin-top:14px;">Background Picture</span>
+        <span class="theme-label" style="margin-top:16px;">Background Picture</span>
         <div class="bg-actions">
           <label class="bg-btn accent" for="bgFileInput">Choose Photo</label>
           <input id="bgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
@@ -536,9 +798,20 @@
         </div>
       </div>
 
-      <!-- Voice & Assistant Section -->
-      <div class="settings-section">
-        <span class="theme-label">Voice &amp; Assistant</span>
+      <!-- Sub-page 3: Voice -->
+      <div id="voiceSub" class="subpage">
+        <span class="theme-label">Voice Preset</span>
+        <div class="theme-grid" style="margin-bottom:12px;">
+          <button class="theme-opt voice-preset" data-preset="default" onclick="applyVoicePreset('default', 1.0, 1.0)">Default</button>
+          <button class="theme-opt voice-preset" data-preset="deep" onclick="applyVoicePreset('deep', 0.7, 0.9)">Deep Male</button>
+          <button class="theme-opt voice-preset" data-preset="soft" onclick="applyVoicePreset('soft', 1.3, 0.95)">Soft Female</button>
+          <button class="theme-opt voice-preset" data-preset="fast" onclick="applyVoicePreset('fast', 1.1, 1.3)">Fast AI</button>
+        </div>
+
+        <span class="theme-label">System Voice</span>
+        <select id="voiceSelect" class="voice-select" onchange="selectSystemVoice(this.value)">
+          <option value="">Default System Voice</option>
+        </select>
 
         <span class="theme-label" style="margin:6px 0 4px 0;font-weight:normal;">
           Voice Pitch: <span id="pitchVal">1.0</span>
@@ -550,25 +823,112 @@
         </span>
         <input id="rateSlider" class="voice-slider" type="range" min="0.5" max="1.8" step="0.1" value="1.0" oninput="updateVoiceSettings()" />
 
-        <div class="bg-actions" style="margin-top:10px;">
+        <div class="bg-actions" style="margin-top:12px;">
           <button class="bg-btn accent" type="button" onclick="testVoice()">Test Voice</button>
           <button class="bg-btn" type="button" onclick="resetVoiceSettings()">Reset</button>
+        </div>
+      </div>
+
+      <!-- Sub-page 4: Chat Storage -->
+      <div id="chatsSub" class="subpage">
+        <div class="bg-actions" style="margin-top:0;">
+          <button class="bg-btn accent" type="button" onclick="startNewChat();closeSettings();">New Chat</button>
+          <button class="bg-btn" type="button" onclick="closeSettings();openHistory();">Open History</button>
+        </div>
+        <div class="bg-actions">
+          <button class="bg-btn" style="color:#f85149;border-color:#f85149;" type="button" onclick="clearAllHistory()">Clear All Chats</button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- 3. Chat History Modal -->
+  <div id="historyModal" class="modal-overlay" onclick="if(event.target===this)closeHistory()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Chat History</h3>
+        <button class="close-btn" onclick="closeHistory()">✕</button>
+      </div>
+      <div class="bg-actions" style="margin-top:0;">
+        <button class="bg-btn accent" type="button" onclick="startNewChat()">+ New Chat</button>
+        <button class="bg-btn" type="button" onclick="clearAllHistory()">Clear All</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
   <script>
     const CHAT_KEY = 'rs_chat_history';
+    const SESSIONS_KEY = 'rs_chat_sessions';
+    const ACTIVE_SESSION_KEY = 'rs_active_session_id';
     const BG_IMG_KEY = 'rs_bg_image';
     const BG_DIM_KEY = 'rs_bg_dim';
     const APP_NAME_KEY = 'rs_app_name';
     const APP_LOGO_KEY = 'rs_app_logo';
     const VOICE_PITCH_KEY = 'rs_voice_pitch';
     const VOICE_RATE_KEY = 'rs_voice_rate';
+    const VOICE_NAME_KEY = 'rs_voice_name';
+    const VOICE_PRESET_KEY = 'rs_voice_preset';
     const DEFAULT_NAME = 'RS-Assistant';
     const DEFAULT_LOGO = 'avatar.jpg';
     const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
+
+    let inSubpage = false;
+
+    function openSettings() {
+      syncSettingsHero();
+      showSettingsMainMenu();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function showSettingsMainMenu() {
+      inSubpage = false;
+      document.getElementById('settingsTitle').textContent = 'SETTINGS';
+      document.getElementById('settingsHeroProfile').style.display = 'flex';
+      document.getElementById('settingsMainMenu').style.display = 'flex';
+      document.querySelectorAll('.subpage').forEach(p => p.classList.remove('active'));
+    }
+
+    function openSubpage(pageId, titleText) {
+      inSubpage = true;
+      document.getElementById('settingsTitle').textContent = titleText;
+      document.getElementById('settingsHeroProfile').style.display = 'none';
+      document.getElementById('settingsMainMenu').style.display = 'none';
+      document.querySelectorAll('.subpage').forEach(p => {
+        p.classList.toggle('active', p.id === pageId);
+      });
+    }
+
+    function settingsGoBack() {
+      if (inSubpage) {
+        showSettingsMainMenu();
+      } else {
+        closeSettings();
+      }
+    }
+
+    function syncSettingsHero() {
+      const name = localStorage.getItem(APP_NAME_KEY) || DEFAULT_NAME;
+      const logo = localStorage.getItem(APP_LOGO_KEY) || DEFAULT_LOGO;
+      const hn = document.getElementById('settingsHeroName');
+      const hl = document.getElementById('settingsHeroLogo');
+      const sl = document.getElementById('subPreviewLogo');
+      const sn = document.getElementById('subAppNameInput');
+      if (hn) hn.textContent = name;
+      if (hl) hl.src = logo;
+      if (sl) sl.src = logo;
+      if (sn) sn.value = name;
+    }
+
+    function saveSubAppName() {
+      const val = document.getElementById('subAppNameInput').value.trim() || DEFAULT_NAME;
+      localStorage.setItem(APP_NAME_KEY, val);
+      applySavedIdentity();
+    }
 
     function applySavedIdentity() {
       const name = localStorage.getItem(APP_NAME_KEY) || DEFAULT_NAME;
@@ -583,6 +943,8 @@
       document.getElementById('headerLogo').src = logo;
       document.getElementById('splashLogo').src = logo;
       document.getElementById('previewLogo').src = logo;
+
+      syncSettingsHero();
     }
 
     function saveAppName() {
@@ -624,7 +986,7 @@
     function setTheme(theme) {
       document.body.setAttribute('data-theme', theme);
       localStorage.setItem('rs_theme', theme);
-      document.querySelectorAll('.theme-opt').forEach(btn => {
+      document.querySelectorAll('.theme-opt[data-value]').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-value') === theme);
       });
     }
@@ -677,22 +1039,65 @@
     function applySavedVoice() {
       const pitch = parseFloat(localStorage.getItem(VOICE_PITCH_KEY) || '1.0');
       const rate = parseFloat(localStorage.getItem(VOICE_RATE_KEY) || '1.0');
+      const preset = localStorage.getItem(VOICE_PRESET_KEY) || 'default';
+
       document.getElementById('pitchSlider').value = pitch;
       document.getElementById('rateSlider').value = rate;
       document.getElementById('pitchVal').textContent = pitch.toFixed(1);
       document.getElementById('rateVal').textContent = rate.toFixed(1);
+
+      document.querySelectorAll('.voice-preset').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-preset') === preset);
+      });
+
       if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
         window.AndroidBridge.setVoiceSettings(pitch, rate);
       }
     }
 
+    function loadSystemVoices() {
+      const sel = document.getElementById('voiceSelect');
+      if (!sel || !window.AndroidBridge || !window.AndroidBridge.getAvailableVoices) return;
+      try {
+        const voices = JSON.parse(window.AndroidBridge.getAvailableVoices());
+        const saved = localStorage.getItem(VOICE_NAME_KEY) || '';
+        sel.innerHTML = '<option value="">Default System Voice</option>';
+        voices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          opt.textContent = v.label;
+          if (v.name === saved) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (saved && window.AndroidBridge.setVoiceByName) {
+          window.AndroidBridge.setVoiceByName(saved);
+        }
+      } catch (e) {}
+    }
+
+    function selectSystemVoice(name) {
+      localStorage.setItem(VOICE_NAME_KEY, name);
+      if (window.AndroidBridge && window.AndroidBridge.setVoiceByName) {
+        window.AndroidBridge.setVoiceByName(name);
+      }
+    }
+
+    function applyVoicePreset(preset, pitch, rate) {
+      localStorage.setItem(VOICE_PRESET_KEY, preset);
+      localStorage.setItem(VOICE_PITCH_KEY, pitch);
+      localStorage.setItem(VOICE_RATE_KEY, rate);
+      applySavedVoice();
+    }
+
     function updateVoiceSettings() {
       const pitch = parseFloat(document.getElementById('pitchSlider').value);
       const rate = parseFloat(document.getElementById('rateSlider').value);
+      localStorage.setItem(VOICE_PRESET_KEY, 'custom');
       localStorage.setItem(VOICE_PITCH_KEY, pitch);
       localStorage.setItem(VOICE_RATE_KEY, rate);
       document.getElementById('pitchVal').textContent = pitch.toFixed(1);
       document.getElementById('rateVal').textContent = rate.toFixed(1);
+      document.querySelectorAll('.voice-preset').forEach(btn => btn.classList.remove('active'));
       if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
         window.AndroidBridge.setVoiceSettings(pitch, rate);
       }
@@ -706,8 +1111,14 @@
     }
 
     function resetVoiceSettings() {
+      localStorage.setItem(VOICE_PRESET_KEY, 'default');
       localStorage.setItem(VOICE_PITCH_KEY, '1.0');
       localStorage.setItem(VOICE_RATE_KEY, '1.0');
+      localStorage.removeItem(VOICE_NAME_KEY);
+      document.getElementById('voiceSelect').value = '';
+      if (window.AndroidBridge && window.AndroidBridge.setVoiceByName) {
+        window.AndroidBridge.setVoiceByName('');
+      }
       applySavedVoice();
     }
 
@@ -719,40 +1130,180 @@
       document.getElementById('profileModal').classList.remove('open');
     }
 
-    function openSettings() {
-      document.getElementById('settingsModal').classList.add('open');
+    function openHistory() {
+      renderHistoryList();
+      document.getElementById('historyModal').classList.add('open');
     }
 
-    function closeSettings() {
-      document.getElementById('settingsModal').classList.remove('open');
+    function closeHistory() {
+      document.getElementById('historyModal').classList.remove('open');
+    }
+
+    function getSessions() {
+      try {
+        return JSON.parse(localStorage.getItem(SESSIONS_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSessions(sessions) {
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    }
+
+    function getActiveSessionId() {
+      let id = localStorage.getItem(ACTIVE_SESSION_KEY);
+      if (!id) {
+        id = 'chat_' + Date.now();
+        localStorage.setItem(ACTIVE_SESSION_KEY, id);
+      }
+      return id;
+    }
+
+    function migrateOldHistoryIfNeeded() {
+      const old = localStorage.getItem(CHAT_KEY);
+      const sessions = getSessions();
+      if (old && sessions.length === 0) {
+        try {
+          const messages = JSON.parse(old) || [];
+          if (messages.length > 0) {
+            const firstUser = messages.find(m => m.who === 'user');
+            const id = getActiveSessionId();
+            sessions.push({
+              id,
+              title: firstUser ? firstUser.text.slice(0, 32) : 'Previous Chat',
+              updatedAt: new Date().toLocaleString(),
+              messages
+            });
+            saveSessions(sessions);
+          }
+        } catch (e) {}
+      }
     }
 
     function loadChatHistory() {
+      migrateOldHistoryIfNeeded();
       const chat = document.getElementById('chat');
       chat.innerHTML = '';
-      let history = [];
-      try {
-        history = JSON.parse(localStorage.getItem(CHAT_KEY)) || [];
-      } catch (e) {
-        history = [];
-      }
-      if (history.length === 0) {
+      const activeId = getActiveSessionId();
+      const session = getSessions().find(s => s.id === activeId);
+      const messages = session ? session.messages : [];
+
+      if (messages.length === 0) {
         renderMsg(WELCOME_MSG, 'bot');
       } else {
-        history.forEach(item => renderMsg(item.text, item.who));
+        messages.forEach(item => renderMsg(item.text, item.who));
       }
     }
 
     function saveMessage(text, who) {
-      let history = [];
-      try {
-        history = JSON.parse(localStorage.getItem(CHAT_KEY)) || [];
-      } catch (e) {
-        history = [];
+      const activeId = getActiveSessionId();
+      let sessions = getSessions();
+      let session = sessions.find(s => s.id === activeId);
+
+      if (!session) {
+        session = {
+          id: activeId,
+          title: who === 'user' ? text.slice(0, 32) : 'New Chat',
+          updatedAt: new Date().toLocaleString(),
+          messages: []
+        };
+        sessions.unshift(session);
       }
-      history.push({ text, who });
-      if (history.length > 100) history = history.slice(-100);
-      localStorage.setItem(CHAT_KEY, JSON.stringify(history));
+
+      session.messages.push({ text, who });
+      if (session.messages.length > 200) {
+        session.messages = session.messages.slice(-200);
+      }
+      if (session.title === 'New Chat' && who === 'user') {
+        session.title = text.slice(0, 32);
+      }
+      session.updatedAt = new Date().toLocaleString();
+
+      sessions = [session, ...sessions.filter(s => s.id !== activeId)];
+      if (sessions.length > 30) sessions = sessions.slice(0, 30);
+
+      saveSessions(sessions);
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      const sessions = getSessions();
+      const activeId = getActiveSessionId();
+
+      if (sessions.length === 0) {
+        container.innerHTML = '<div style="font-size:13px;opacity:0.7;text-align:center;padding:14px 0;">No saved chats yet.</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      sessions.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'history-item' + (s.id === activeId ? ' active' : '');
+        row.onclick = () => switchChat(s.id);
+
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
+
+        const title = document.createElement('div');
+        title.className = 'history-title';
+        title.textContent = s.title || 'Chat';
+
+        const date = document.createElement('div');
+        date.className = 'history-date';
+        date.textContent = `${s.messages.length} msgs • ${s.updatedAt}`;
+
+        meta.appendChild(title);
+        meta.appendChild(date);
+
+        const del = document.createElement('button');
+        del.className = 'history-del';
+        del.textContent = '✕';
+        del.title = 'Delete chat';
+        del.onclick = (e) => {
+          e.stopPropagation();
+          deleteChat(s.id);
+        };
+
+        row.appendChild(meta);
+        row.appendChild(del);
+        container.appendChild(row);
+      });
+    }
+
+    function switchChat(id) {
+      localStorage.setItem(ACTIVE_SESSION_KEY, id);
+      loadChatHistory();
+      closeHistory();
+    }
+
+    function startNewChat() {
+      const newId = 'chat_' + Date.now();
+      localStorage.setItem(ACTIVE_SESSION_KEY, newId);
+      loadChatHistory();
+      closeHistory();
+    }
+
+    function deleteChat(id) {
+      const sessions = getSessions().filter(s => s.id !== id);
+      saveSessions(sessions);
+      if (getActiveSessionId() === id) {
+        if (sessions.length > 0) {
+          localStorage.setItem(ACTIVE_SESSION_KEY, sessions[0].id);
+        } else {
+          localStorage.setItem(ACTIVE_SESSION_KEY, 'chat_' + Date.now());
+        }
+        loadChatHistory();
+      }
+      renderHistoryList();
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem(SESSIONS_KEY);
+      localStorage.removeItem(CHAT_KEY);
+      localStorage.setItem(ACTIVE_SESSION_KEY, 'chat_' + Date.now());
+      loadChatHistory();
+      renderHistoryList();
     }
 
     function renderMsg(text, who) {
@@ -797,6 +1348,8 @@
     applySavedBackground();
     applySavedVoice();
     loadChatHistory();
+
+    setTimeout(loadSystemVoices, 1200);
 
     setTimeout(() => {
       const splash = document.getElementById('splash');
