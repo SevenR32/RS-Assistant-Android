@@ -140,6 +140,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts?.language = Locale.getDefault()
+            tts?.setPitch(1.0f)
+            tts?.setSpeechRate(1.0f)
         }
     }
 
@@ -317,6 +319,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 } catch (_: Exception) {
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun setVoiceSettings(pitch: Float, rate: Float) {
+            tts?.setPitch(pitch)
+            tts?.setSpeechRate(rate)
+        }
+
+        @JavascriptInterface
+        fun speakTest(text: String) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "rs_test")
         }
     }
 }
