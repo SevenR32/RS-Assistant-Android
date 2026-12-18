@@ -858,6 +858,74 @@
   </div>
 
   <script>
+    // Browser-only mock so you can test RS-Assistant on PC before building the APK.
+    // On Android, window.AndroidBridge is injected natively, so this block is skipped.
+    if (!window.AndroidBridge) {
+      window.AndroidBridge = {
+        processCommand(message) {
+          const lower = (message || '').trim().toLowerCase();
+          let reply = 'I am unable to do this or am not prepared to do this.';
+
+          const calcMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)/);
+
+          if (['hi', 'hello', 'hey', 'hii', 'yo', 'namaste'].includes(lower)) {
+            reply = 'Hi! How can I help you today? (Browser test mode)';
+          } else if (lower.includes('good morning')) {
+            reply = 'Good morning! Ready to help whenever you need.';
+          } else if (lower.includes('good afternoon')) {
+            reply = 'Good afternoon! What can I do for you?';
+          } else if (lower.includes('good evening')) {
+            reply = "Good evening! How's your day going?";
+          } else if (lower.includes('good night')) {
+            reply = 'Good night! Sleep well.';
+          } else if (lower.includes('thank')) {
+            reply = "You're welcome!";
+          } else if (lower.includes('who are you') || lower.includes('your name')) {
+            reply = 'I am RS-Assistant, running in PC browser test mode.';
+          } else if (lower.includes('time')) {
+            reply = 'It is ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+          } else if (lower.includes('date') || lower.includes('today')) {
+            reply = 'Today is ' + new Date().toDateString() + '.';
+          } else if (lower.includes('battery')) {
+            reply = 'Battery check is only available on the Android phone (simulated: 85%).';
+          } else if (lower.includes('joke')) {
+            reply = 'Why do programmers prefer dark mode? Because light attracts bugs.';
+          } else if (calcMatch) {
+            const a = parseFloat(calcMatch[1]);
+            const op = calcMatch[2];
+            const b = parseFloat(calcMatch[3]);
+            if (op === '+') reply = `The answer is ${a + b}.`;
+            else if (op === '-') reply = `The answer is ${a - b}.`;
+            else if (op === '*' || op === 'x') reply = `The answer is ${a * b}.`;
+            else if (op === '/') reply = b !== 0 ? `The answer is ${(a / b).toFixed(2)}.` : 'undefined (cannot divide by zero)';
+          }
+
+          this.speakTest(reply);
+          return reply;
+        },
+        startListening() {
+          alert('Microphone voice input works inside the Android APK. Type a message to test in browser.');
+        },
+        setVoiceSettings(pitch, rate) {
+          window._mockPitch = pitch;
+          window._mockRate = rate;
+        },
+        speakTest(text) {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.pitch = window._mockPitch || 1.0;
+            u.rate = window._mockRate || 1.0;
+            window.speechSynthesis.speak(u);
+          }
+        },
+        getAvailableVoices() {
+          return JSON.stringify([{ name: 'browser-default', label: 'Browser Test Voice' }]);
+        },
+        setVoiceByName() {}
+      };
+    }
+
     const CHAT_KEY = 'rs_chat_history';
     const SESSIONS_KEY = 'rs_chat_sessions';
     const ACTIVE_SESSION_KEY = 'rs_active_session_id';
