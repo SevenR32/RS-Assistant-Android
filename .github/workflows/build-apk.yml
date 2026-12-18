@@ -24,6 +24,25 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Download Sherpa-ONNX & Piper Voice Model
+        run: |
+          mkdir -p app/src/main/assets/tts-model
+          mkdir -p app/src/main/jniLibs
+
+          # 1. Download and extract Sherpa-ONNX Android libraries
+          curl -L -o sherpa-onnx-android.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
+          tar -xjf sherpa-onnx-android.tar.bz2
+          cp -r jniLibs/* app/src/main/jniLibs/ 2>/dev/null || true
+          rm -rf sherpa-onnx-android.tar.bz2
+
+          # 2. Download and extract Piper English voice model (en_US-lessac-medium)
+          curl -L -o piper-model.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2"
+          tar -xjf piper-model.tar.bz2
+          cp vits-piper-en_US-lessac-medium/en_US-lessac-medium.onnx app/src/main/assets/tts-model/
+          cp vits-piper-en_US-lessac-medium/tokens.txt app/src/main/assets/tts-model/
+          cp -r vits-piper-en_US-lessac-medium/espeak-ng-data app/src/main/assets/tts-model/
+          rm -rf piper-model.tar.bz2 vits-piper-en_US-lessac-medium
+
       - name: Decode Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > rs-assistant.jks
 
