@@ -277,8 +277,8 @@
       cursor: pointer;
     }
 
-    /* Settings Modal */
-    #settingsModal {
+    /* Shared Modal Overlay (Profile & Settings) */
+    .modal-overlay {
       display: none;
       position: fixed;
       inset: 0;
@@ -288,7 +288,7 @@
       z-index: 100;
     }
 
-    #settingsModal.open {
+    .modal-overlay.open {
       display: flex;
     }
 
@@ -440,6 +440,11 @@
       width: 100%;
       accent-color: var(--accent);
     }
+
+    .voice-slider {
+      width: 100%;
+      accent-color: var(--accent);
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -455,8 +460,9 @@
     <div class="splash-status">[INITIALIZING]</div>
   </div>
 
+  <!-- Header -->
   <header>
-    <button class="brand-btn" onclick="openSettings('identitySection')" title="Customize logo & name">
+    <button class="brand-btn" onclick="openProfile()" title="Profile Settings">
       <img id="headerLogo" src="avatar.jpg" alt="RS" />
       <strong id="headerName">RS-Assistant</strong>
     </button>
@@ -471,32 +477,37 @@
     <button class="primary" onclick="sendMsg()">Send</button>
   </footer>
 
-  <!-- Settings Popup -->
-  <div id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <!-- 1. Profile Popup (Logo & Name ONLY) -->
+  <div id="profileModal" class="modal-overlay" onclick="if(event.target===this)closeProfile()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Profile</h3>
+        <button class="close-btn" onclick="closeProfile()">✕</button>
+      </div>
+      <div class="identity-row">
+        <img id="previewLogo" class="identity-preview" src="avatar.jpg" alt="Logo preview" />
+        <input id="appNameInput" class="name-input" type="text" placeholder="Enter app name" maxlength="30" />
+      </div>
+      <div class="bg-actions">
+        <label class="bg-btn accent" for="logoFileInput">Change Logo</label>
+        <input id="logoFileInput" type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)" />
+        <button class="bg-btn" type="button" onclick="saveAppName()">Save Name</button>
+        <button class="bg-btn" type="button" onclick="resetIdentity()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Settings Popup (Theme & Other Settings) -->
+  <div id="settingsModal" class="modal-overlay" onclick="if(event.target===this)closeSettings()">
     <div class="modal-box">
       <div class="modal-header">
         <h3>Settings</h3>
         <button class="close-btn" onclick="closeSettings()">✕</button>
       </div>
 
-      <!-- Separate Section: App Identity (Logo & Name) -->
-      <div class="settings-section" id="identitySection">
-        <span class="theme-label">App Logo &amp; Name</span>
-        <div class="identity-row">
-          <img id="previewLogo" class="identity-preview" src="avatar.jpg" alt="Logo preview" />
-          <input id="appNameInput" class="name-input" type="text" placeholder="Enter app name" maxlength="30" />
-        </div>
-        <div class="bg-actions">
-          <label class="bg-btn accent" for="logoFileInput">Change Logo</label>
-          <input id="logoFileInput" type="file" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)" />
-          <button class="bg-btn" type="button" onclick="saveAppName()">Save Name</button>
-          <button class="bg-btn" type="button" onclick="resetIdentity()">Reset</button>
-        </div>
-      </div>
-
-      <!-- App Theme Section -->
+      <!-- Theme Settings Section -->
       <div class="settings-section">
-        <span class="theme-label">App Theme</span>
+        <span class="theme-label">Theme Settings</span>
         <div class="theme-grid">
           <button class="theme-opt" data-value="dark" onclick="setTheme('dark')">
             <span class="dot" style="background:#00e5ff;"></span> Dark Cyan
@@ -511,11 +522,8 @@
             <span class="dot" style="background:#10b981;"></span> Emerald
           </button>
         </div>
-      </div>
 
-      <!-- Background Picture Section -->
-      <div class="settings-section">
-        <span class="theme-label">Background Picture</span>
+        <span class="theme-label" style="margin-top:14px;">Background Picture</span>
         <div class="bg-actions">
           <label class="bg-btn accent" for="bgFileInput">Choose Photo</label>
           <input id="bgFileInput" type="file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
@@ -527,6 +535,26 @@
           <input id="dimSlider" type="range" min="0" max="0.85" step="0.05" value="0.45" oninput="setBgDim(this.value)" />
         </div>
       </div>
+
+      <!-- Voice & Assistant Section -->
+      <div class="settings-section">
+        <span class="theme-label">Voice &amp; Assistant</span>
+
+        <span class="theme-label" style="margin:6px 0 4px 0;font-weight:normal;">
+          Voice Pitch: <span id="pitchVal">1.0</span>
+        </span>
+        <input id="pitchSlider" class="voice-slider" type="range" min="0.5" max="1.8" step="0.1" value="1.0" oninput="updateVoiceSettings()" />
+
+        <span class="theme-label" style="margin:10px 0 4px 0;font-weight:normal;">
+          Speech Speed: <span id="rateVal">1.0</span>
+        </span>
+        <input id="rateSlider" class="voice-slider" type="range" min="0.5" max="1.8" step="0.1" value="1.0" oninput="updateVoiceSettings()" />
+
+        <div class="bg-actions" style="margin-top:10px;">
+          <button class="bg-btn accent" type="button" onclick="testVoice()">Test Voice</button>
+          <button class="bg-btn" type="button" onclick="resetVoiceSettings()">Reset</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -536,6 +564,8 @@
     const BG_DIM_KEY = 'rs_bg_dim';
     const APP_NAME_KEY = 'rs_app_name';
     const APP_LOGO_KEY = 'rs_app_logo';
+    const VOICE_PITCH_KEY = 'rs_voice_pitch';
+    const VOICE_RATE_KEY = 'rs_voice_rate';
     const DEFAULT_NAME = 'RS-Assistant';
     const DEFAULT_LOGO = 'avatar.jpg';
     const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
@@ -644,12 +674,53 @@
       applySavedBackground();
     }
 
-    function openSettings(focusSectionId) {
-      document.getElementById('settingsModal').classList.add('open');
-      if (focusSectionId) {
-        const el = document.getElementById(focusSectionId);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    function applySavedVoice() {
+      const pitch = parseFloat(localStorage.getItem(VOICE_PITCH_KEY) || '1.0');
+      const rate = parseFloat(localStorage.getItem(VOICE_RATE_KEY) || '1.0');
+      document.getElementById('pitchSlider').value = pitch;
+      document.getElementById('rateSlider').value = rate;
+      document.getElementById('pitchVal').textContent = pitch.toFixed(1);
+      document.getElementById('rateVal').textContent = rate.toFixed(1);
+      if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
+        window.AndroidBridge.setVoiceSettings(pitch, rate);
       }
+    }
+
+    function updateVoiceSettings() {
+      const pitch = parseFloat(document.getElementById('pitchSlider').value);
+      const rate = parseFloat(document.getElementById('rateSlider').value);
+      localStorage.setItem(VOICE_PITCH_KEY, pitch);
+      localStorage.setItem(VOICE_RATE_KEY, rate);
+      document.getElementById('pitchVal').textContent = pitch.toFixed(1);
+      document.getElementById('rateVal').textContent = rate.toFixed(1);
+      if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
+        window.AndroidBridge.setVoiceSettings(pitch, rate);
+      }
+    }
+
+    function testVoice() {
+      const name = localStorage.getItem(APP_NAME_KEY) || DEFAULT_NAME;
+      if (window.AndroidBridge && window.AndroidBridge.speakTest) {
+        window.AndroidBridge.speakTest(`Hello! This is ${name} speaking.`);
+      }
+    }
+
+    function resetVoiceSettings() {
+      localStorage.setItem(VOICE_PITCH_KEY, '1.0');
+      localStorage.setItem(VOICE_RATE_KEY, '1.0');
+      applySavedVoice();
+    }
+
+    function openProfile() {
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function closeProfile() {
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    function openSettings() {
+      document.getElementById('settingsModal').classList.add('open');
     }
 
     function closeSettings() {
@@ -724,6 +795,7 @@
     applySavedIdentity();
     applySavedTheme();
     applySavedBackground();
+    applySavedVoice();
     loadChatHistory();
 
     setTimeout(() => {
