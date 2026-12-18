@@ -159,7 +159,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun speakText(text: String, utteranceId: String) {
         offlineTts?.stop()
         tts?.stop()
-        if (offlineTts?.speak(text, currentRate) != true) {
+        val started = offlineTts?.speak(text, currentRate) {
+            runOnUiThread {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            }
+        } == true
+        if (!started) {
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }
     }
