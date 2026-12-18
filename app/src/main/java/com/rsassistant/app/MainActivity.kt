@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
 import android.provider.MediaStore
@@ -13,6 +14,7 @@ import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -30,6 +32,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val speechLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -44,6 +47,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val results: Array<Uri>? = if (result.resultCode == RESULT_OK) {
+            val uri = result.data?.data
+            if (uri != null) arrayOf(uri) else null
+        } else {
+            null
+        }
+        filePathCallback?.onReceiveValue(results)
+        filePathCallback = null
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -80,6 +96,27 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 override fun onPermissionRequest(request: PermissionRequest) {
                     runOnUiThread {
                         request.grant(request.resources)
+                    }
+                }
+
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    callback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    filePathCallback?.onReceiveValue(null)
+                    filePathCallback = callback
+
+                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                    }
+                    return try {
+                        fileChooserLauncher.launch(Intent.createChooser(intent, "Select Background Photo"))
+                        true
+                    } catch (_: Exception) {
+                        filePathCallback = null
+                        false
                     }
                 }
             }
