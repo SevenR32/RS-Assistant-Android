@@ -810,7 +810,8 @@
 
         <span class="theme-label">System Voice</span>
         <select id="voiceSelect" class="voice-select" onchange="selectSystemVoice(this.value)">
-          <option value="">Default System Voice</option>
+          <option value="piper">Piper Offline Neural</option>
+          <option value="system">System Built-in Voice</option>
         </select>
 
         <span class="theme-label" style="margin:6px 0 4px 0;font-weight:normal;">
@@ -858,53 +859,134 @@
   </div>
 
   <script>
-    // Browser-only mock so you can test RS-Assistant on PC before building the APK.
-    // On Android, window.AndroidBridge is injected natively, so this block is skipped.
-    if (!window.AndroidBridge) {
-      window.AndroidBridge = {
+    const CHAT_KEY = 'rs_chat_history';
+    const SESSIONS_KEY = 'rs_chat_sessions';
+    const ACTIVE_SESSION_KEY = 'rs_active_session_id';
+    const BG_IMG_KEY = 'rs_bg_image';
+    const BG_DIM_KEY = 'rs_bg_dim';
+    const APP_NAME_KEY = 'rs_app_name';
+    const APP_LOGO_KEY = 'rs_app_logo';
+    const VOICE_PITCH_KEY = 'rs_voice_pitch';
+    const VOICE_RATE_KEY = 'rs_voice_rate';
+    const VOICE_NAME_KEY = 'rs_voice_name';
+    const VOICE_PRESET_KEY = 'rs_voice_preset';
+    const DEFAULT_NAME = 'RS-Assistant';
+    const DEFAULT_LOGO = 'avatar.jpg';
+    const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
+
+    // Smart bridge selector: Android native -> Windows pywebview -> Browser mock
+    function getBridge() {
+      if (window.AndroidBridge) return window.AndroidBridge;
+      if (window.pywebview && window.pywebview.api) return window.pywebview.api;
+      return browserMockBridge;
+    }
+
+    const browserMockBridge = (function () {
+      const mem = {
+        userName: localStorage.getItem('rs_user_name') || '',
+        lastTopic: '',
+        lastReply: ''
+      };
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      return {
         processCommand(message) {
-          const lower = (message || '').trim().toLowerCase();
-          let reply = 'I am unable to do this or am not prepared to do this.';
+          const raw = (message || '').trim();
+          const lower = raw.toLowerCase();
+          const who = mem.userName ? ` ${mem.userName}` : '';
+          let reply = '';
 
-          const calcMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)/);
-
-          if (['hi', 'hello', 'hey', 'hii', 'yo', 'namaste'].includes(lower)) {
-            reply = 'Hi! How can I help you today? (Browser test mode)';
+          const nameMatch = raw.match(/(?:my name is|call me|i am)\s+([a-zA-Z]{2,20})/i);
+          if (nameMatch && !['good', 'fine', 'great', 'sad', 'tired', 'happy', 'ready'].includes(nameMatch[1].toLowerCase())) {
+            mem.userName = nameMatch[1];
+            localStorage.setItem('rs_user_name', mem.userName);
+            mem.lastTopic = 'greeting';
+            reply = `Nice to meet you, ${mem.userName}! I'll remember that.`;
+          } else if (mem.lastTopic === 'joke' && /\b(another|more|one more|next|again)\b/.test(lower)) {
+            reply = pick([
+              "Why did the developer go broke? Because he used up all his cache.",
+              "What do you call a fake noodle? An impasta.",
+              "Why do Java developers wear glasses? Because they don't C sharp."
+            ]);
+          } else if (mem.lastTopic === 'greeting' && /\b(fine|good|great|awesome|well|nice)\b/.test(lower)) {
+            mem.lastTopic = '';
+            reply = pick([
+              `Glad to hear that${who}! What are we working on today?`,
+              `Awesome${who}! Anything I can help you with?`
+            ]);
+          } else if (/^(hi|hello|hey|hii|yo|namaste)\b/.test(lower)) {
+            mem.lastTopic = 'greeting';
+            reply = pick([
+              `Hey${who}! How's your day going?`,
+              `Hi${who}! Good to hear from you. What's on your mind?`,
+              `Hello${who}! Ready when you are.`
+            ]);
+          } else if (lower.includes('how are you')) {
+            mem.lastTopic = 'greeting';
+            reply = `I'm doing great and ready to chat${who}. How about you?`;
           } else if (lower.includes('good morning')) {
-            reply = 'Good morning! Ready to help whenever you need.';
+            reply = `Good morning${who}! Hope you have a productive day ahead.`;
           } else if (lower.includes('good afternoon')) {
-            reply = 'Good afternoon! What can I do for you?';
+            reply = `Good afternoon${who}! How's your day going so far?`;
           } else if (lower.includes('good evening')) {
-            reply = "Good evening! How's your day going?";
+            reply = `Good evening${who}! Winding down or still getting things done?`;
           } else if (lower.includes('good night')) {
-            reply = 'Good night! Sleep well.';
+            reply = `Good night${who}! Get some good rest.`;
+          } else if (/\b(bored|boring)\b/.test(lower)) {
+            mem.lastTopic = 'joke';
+            reply = "Bored? I can tell you a joke, do quick math, or just chat. Want to hear a joke?";
+          } else if (/\b(tired|sleepy|exhausted)\b/.test(lower)) {
+            reply = `Sounds like a long day${who}. Make sure to drink some water and take a short break.`;
           } else if (lower.includes('thank')) {
-            reply = "You're welcome!";
+            reply = pick(["Anytime!", "You're welcome!", `Happy to help${who}.`]);
+          } else if (lower.includes('bye') || lower.includes('see you')) {
+            reply = `Catch you later${who}!`;
+          } else if (/\b(repeat|say that again|what did you say)\b/.test(lower) && mem.lastReply) {
+            reply = mem.lastReply;
           } else if (lower.includes('who are you') || lower.includes('your name')) {
-            reply = 'I am RS-Assistant, running in PC browser test mode.';
+            reply = "I'm RS-Assistant, running in browser test mode.";
+          } else if (lower.includes('what is my name') || lower.includes('who am i')) {
+            reply = mem.userName ? `You're ${mem.userName}!` : "You haven't told me your name yet.";
           } else if (lower.includes('time')) {
             reply = 'It is ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
-          } else if (lower.includes('date') || lower.includes('today')) {
-            reply = 'Today is ' + new Date().toDateString() + '.';
-          } else if (lower.includes('battery')) {
-            reply = 'Battery check is only available on the Android phone (simulated: 85%).';
+          } else if (lower.includes('date') || lower.includes('today') || lower.includes('what day')) {
+            reply = 'Today is ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) + '.';
           } else if (lower.includes('joke')) {
-            reply = 'Why do programmers prefer dark mode? Because light attracts bugs.';
-          } else if (calcMatch) {
-            const a = parseFloat(calcMatch[1]);
-            const op = calcMatch[2];
-            const b = parseFloat(calcMatch[3]);
-            if (op === '+') reply = `The answer is ${a + b}.`;
-            else if (op === '-') reply = `The answer is ${a - b}.`;
-            else if (op === '*' || op === 'x') reply = `The answer is ${a * b}.`;
-            else if (op === '/') reply = b !== 0 ? `The answer is ${(a / b).toFixed(2)}.` : 'undefined (cannot divide by zero)';
+            mem.lastTopic = 'joke';
+            reply = pick([
+              "Why do programmers prefer dark mode? Because light attracts bugs.",
+              "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads.",
+              "Why did the phone go to sleep? It needed to recharge."
+            ]);
+          } else if (lower.includes('battery')) {
+            reply = "Battery check is available on Android.";
+          } else {
+            const calcMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)/);
+            if (calcMatch) {
+              const a = parseFloat(calcMatch[1]);
+              const op = calcMatch[2];
+              const b = parseFloat(calcMatch[3]);
+              if (op === '+') reply = `That's ${a + b}.`;
+              else if (op === '-') reply = `That's ${a - b}.`;
+              else if (op === '*' || op === 'x') reply = `That's ${a * b}.`;
+              else if (op === '/') reply = b !== 0 ? `That's ${(a / b).toFixed(2)}.` : "You can't divide by zero.";
+            } else if (raw.endsWith('?') || /^(what|who|where|when|why|how)\b/.test(lower)) {
+              reply = "Good question. I'm currently running offline without web search, so I don't have that exact answer yet.";
+            } else {
+              reply = pick([
+                "I hear you! Tell me more about that.",
+                "Interesting. Anything specific you want me to help with?",
+                "Got it. What's next?"
+              ]);
+            }
           }
 
+          mem.lastReply = reply;
           this.speakTest(reply);
           return reply;
         },
         startListening() {
-          alert('Microphone voice input works inside the Android APK. Type a message to test in browser.');
+          alert('Microphone voice input works inside the Android APK.');
         },
         setVoiceSettings(pitch, rate) {
           window._mockPitch = pitch;
@@ -920,26 +1002,14 @@
           }
         },
         getAvailableVoices() {
-          return JSON.stringify([{ name: 'browser-default', label: 'Browser Test Voice' }]);
+          return JSON.stringify([
+            { name: 'piper', label: 'Piper Offline Neural (Desktop/Android only)' },
+            { name: 'system', label: 'System Built-in Voice' }
+          ]);
         },
         setVoiceByName() {}
       };
-    }
-
-    const CHAT_KEY = 'rs_chat_history';
-    const SESSIONS_KEY = 'rs_chat_sessions';
-    const ACTIVE_SESSION_KEY = 'rs_active_session_id';
-    const BG_IMG_KEY = 'rs_bg_image';
-    const BG_DIM_KEY = 'rs_bg_dim';
-    const APP_NAME_KEY = 'rs_app_name';
-    const APP_LOGO_KEY = 'rs_app_logo';
-    const VOICE_PITCH_KEY = 'rs_voice_pitch';
-    const VOICE_RATE_KEY = 'rs_voice_rate';
-    const VOICE_NAME_KEY = 'rs_voice_name';
-    const VOICE_PRESET_KEY = 'rs_voice_preset';
-    const DEFAULT_NAME = 'RS-Assistant';
-    const DEFAULT_LOGO = 'avatar.jpg';
-    const WELCOME_MSG = "Hi! I'm RS-Assistant. Type a message or tap the mic button to speak.";
+    })();
 
     let inSubpage = false;
 
@@ -1118,18 +1188,21 @@
         btn.classList.toggle('active', btn.getAttribute('data-preset') === preset);
       });
 
-      if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
-        window.AndroidBridge.setVoiceSettings(pitch, rate);
+      const bridge = getBridge();
+      if (bridge && bridge.setVoiceSettings) {
+        bridge.setVoiceSettings(pitch, rate);
       }
     }
 
-    function loadSystemVoices() {
+    async function loadSystemVoices() {
       const sel = document.getElementById('voiceSelect');
-      if (!sel || !window.AndroidBridge || !window.AndroidBridge.getAvailableVoices) return;
+      const bridge = getBridge();
+      if (!sel || !bridge || !bridge.getAvailableVoices) return;
       try {
-        const voices = JSON.parse(window.AndroidBridge.getAvailableVoices());
-        const saved = localStorage.getItem(VOICE_NAME_KEY) || '';
-        sel.innerHTML = '<option value="">Default System Voice</option>';
+        const rawVoices = await Promise.resolve(bridge.getAvailableVoices());
+        const voices = typeof rawVoices === 'string' ? JSON.parse(rawVoices) : rawVoices;
+        const saved = localStorage.getItem(VOICE_NAME_KEY) || 'piper';
+        sel.innerHTML = '';
         voices.forEach(v => {
           const opt = document.createElement('option');
           opt.value = v.name;
@@ -1137,16 +1210,17 @@
           if (v.name === saved) opt.selected = true;
           sel.appendChild(opt);
         });
-        if (saved && window.AndroidBridge.setVoiceByName) {
-          window.AndroidBridge.setVoiceByName(saved);
+        if (saved && bridge.setVoiceByName) {
+          bridge.setVoiceByName(saved);
         }
       } catch (e) {}
     }
 
     function selectSystemVoice(name) {
       localStorage.setItem(VOICE_NAME_KEY, name);
-      if (window.AndroidBridge && window.AndroidBridge.setVoiceByName) {
-        window.AndroidBridge.setVoiceByName(name);
+      const bridge = getBridge();
+      if (bridge && bridge.setVoiceByName) {
+        bridge.setVoiceByName(name);
       }
     }
 
@@ -1166,15 +1240,17 @@
       document.getElementById('pitchVal').textContent = pitch.toFixed(1);
       document.getElementById('rateVal').textContent = rate.toFixed(1);
       document.querySelectorAll('.voice-preset').forEach(btn => btn.classList.remove('active'));
-      if (window.AndroidBridge && window.AndroidBridge.setVoiceSettings) {
-        window.AndroidBridge.setVoiceSettings(pitch, rate);
+      const bridge = getBridge();
+      if (bridge && bridge.setVoiceSettings) {
+        bridge.setVoiceSettings(pitch, rate);
       }
     }
 
     function testVoice() {
       const name = localStorage.getItem(APP_NAME_KEY) || DEFAULT_NAME;
-      if (window.AndroidBridge && window.AndroidBridge.speakTest) {
-        window.AndroidBridge.speakTest(`Hello! This is ${name} speaking.`);
+      const bridge = getBridge();
+      if (bridge && bridge.speakTest) {
+        bridge.speakTest(`Hello! This is ${name} speaking.`);
       }
     }
 
@@ -1182,10 +1258,11 @@
       localStorage.setItem(VOICE_PRESET_KEY, 'default');
       localStorage.setItem(VOICE_PITCH_KEY, '1.0');
       localStorage.setItem(VOICE_RATE_KEY, '1.0');
-      localStorage.removeItem(VOICE_NAME_KEY);
-      document.getElementById('voiceSelect').value = '';
-      if (window.AndroidBridge && window.AndroidBridge.setVoiceByName) {
-        window.AndroidBridge.setVoiceByName('');
+      localStorage.setItem(VOICE_NAME_KEY, 'piper');
+      document.getElementById('voiceSelect').value = 'piper';
+      const bridge = getBridge();
+      if (bridge && bridge.setVoiceByName) {
+        bridge.setVoiceByName('piper');
       }
       applySavedVoice();
     }
@@ -1388,14 +1465,15 @@
       saveMessage(text, who);
     }
 
-    function sendMsg() {
+    async function sendMsg() {
       const inp = document.getElementById('inp');
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
       addMsg(text, 'user');
-      if (window.AndroidBridge) {
-        const reply = window.AndroidBridge.processCommand(text);
+      const bridge = getBridge();
+      if (bridge && bridge.processCommand) {
+        const reply = await Promise.resolve(bridge.processCommand(text));
         addMsg(reply, 'bot');
       } else {
         addMsg('Assistant bridge not available.', 'bot');
@@ -1403,7 +1481,8 @@
     }
 
     function startMic() {
-      if (window.AndroidBridge) window.AndroidBridge.startListening();
+      const bridge = getBridge();
+      if (bridge && bridge.startListening) bridge.startListening();
     }
 
     function onSpeechResult(text) {
