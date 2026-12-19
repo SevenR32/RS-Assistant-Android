@@ -174,20 +174,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .orEmpty()
         if (enVoices.isEmpty()) return null
 
+        // Common Google & Samsung TTS voice-name codes
         val femaleHints = listOf(
-            "female", "sfg", "tpc", "samantha", "karen", "moira",
-            "zira", "aria", "jenny", "en-us-x-sfg", "en-gb-x-gba", "en-in-x-ene"
+            "female", "sfg", "tpc", "gba", "ene", "samantha",
+            "karen", "moira", "zira", "aria", "jenny", "lpf", "iol"
         )
         val maleHints = listOf(
-            "male", "iom", "tpd", "daniel", "david", "mark",
-            "guy", "en-us-x-iom", "en-gb-x-gbb", "en-in-x-end"
+            "male", "iom", "tpd", "gbb", "end", "iol-local",
+            "daniel", "david", "mark", "guy", "rjs", "gbd", "enc", "ene-male"
         )
 
         val hints = if (wantFemale) femaleHints else maleHints
         return enVoices.firstOrNull { v ->
             val n = v.name.lowercase(Locale.getDefault())
-            hints.any { n.contains(it) }
-        } ?: if (wantFemale) enVoices.last() else enVoices.first()
+            hints.any { n.contains(it) } && (wantFemale || !n.contains("female"))
+        } ?: if (wantFemale) enVoices.first() else enVoices.last()
     }
 
     private fun speakText(text: String, utteranceId: String) {
@@ -196,27 +197,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (selectedEngine == "female") {
             pickVoiceByGender(wantFemale = true)?.let { tts?.voice = it }
-            tts?.setPitch(1.25f)
-            tts?.setSpeechRate((currentRate * 1.08f).coerceIn(0.5f, 2.0f))
+            tts?.setPitch(1.22f)
+            tts?.setSpeechRate((currentRate * 1.05f).coerceIn(0.5f, 2.0f))
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             return
         }
 
-        // Male voice: try offline Piper first, otherwise use male Android TTS fallback
-        val started = offlineTts?.speak(text, (currentRate * 0.95f).coerceIn(0.5f, 2.0f)) {
-            runOnUiThread {
-                pickVoiceByGender(wantFemale = false)?.let { tts?.voice = it }
-                tts?.setPitch(0.85f)
-                tts?.setSpeechRate((currentRate * 0.95f).coerceIn(0.5f, 2.0f))
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-            }
-        } == true
-        if (!started) {
-            pickVoiceByGender(wantFemale = false)?.let { tts?.voice = it }
-            tts?.setPitch(0.85f)
-            tts?.setSpeechRate((currentRate * 0.95f).coerceIn(0.5f, 2.0f))
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-        }
+        // Force Android TTS with male voice + noticeably deeper pitch (0.68f)
+        pickVoiceByGender(wantFemale = false)?.let { tts?.voice = it }
+        tts?.setPitch(0.68f)
+        tts?.setSpeechRate((currentRate * 0.92f).coerceIn(0.5f, 2.0f))
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
     inner class AndroidBridge {
