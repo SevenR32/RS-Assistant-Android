@@ -810,8 +810,8 @@
 
         <span class="theme-label">System Voice</span>
         <select id="voiceSelect" class="voice-select" onchange="selectSystemVoice(this.value)">
-          <option value="piper">Piper Offline Neural</option>
-          <option value="system">System Built-in Voice</option>
+          <option value="piper">Calm &amp; Deep (Piper / Assistant)</option>
+          <option value="system">Bright &amp; Fast (System / Friend)</option>
         </select>
 
         <span class="theme-label" style="margin:6px 0 4px 0;font-weight:normal;">
@@ -995,19 +995,22 @@
         speakTest(text) {
           if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
+            const isFriend = (localStorage.getItem(VOICE_NAME_KEY) || 'piper') === 'system';
             const u = new SpeechSynthesisUtterance(text);
-            u.pitch = window._mockPitch || 1.0;
-            u.rate = window._mockRate || 1.0;
+            u.pitch = isFriend ? 1.35 : 0.8;
+            u.rate = isFriend ? (window._mockRate || 1.0) * 1.15 : (window._mockRate || 1.0) * 0.92;
             window.speechSynthesis.speak(u);
           }
         },
         getAvailableVoices() {
           return JSON.stringify([
-            { name: 'piper', label: 'Piper Offline Neural (Desktop/Android only)' },
-            { name: 'system', label: 'System Built-in Voice' }
+            { name: 'piper', label: 'Calm & Deep (Piper / Assistant)' },
+            { name: 'system', label: 'Bright & Fast (System / Friend)' }
           ]);
         },
-        setVoiceByName() {}
+        setVoiceByName(name) {
+          localStorage.setItem(VOICE_NAME_KEY, name === 'system' ? 'system' : 'piper');
+        }
       };
     })();
 
