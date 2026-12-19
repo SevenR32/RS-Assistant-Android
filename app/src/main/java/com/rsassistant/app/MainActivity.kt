@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var offlineTts: OfflineTtsManager? = null
     private var currentRate: Float = 1.0f
+    private var selectedEngine: String = "piper"
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val speechLauncher = registerForActivityResult(
@@ -159,6 +160,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun speakText(text: String, utteranceId: String) {
         offlineTts?.stop()
         tts?.stop()
+
+        if (selectedEngine == "system") {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            return
+        }
+
         val started = offlineTts?.speak(text, currentRate) {
             runOnUiThread {
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
@@ -352,33 +359,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun getAvailableVoices(): String {
-            val voices = tts?.voices ?: return "[]"
-            val list = voices
-                .filter { it.locale.language == "en" }
-                .sortedBy { it.name }
-                .take(15)
-                .map { v ->
-                    val label = v.name
-                        .replace("en-in-x-", "IN ")
-                        .replace("en-us-x-", "US ")
-                        .replace("en-gb-x-", "UK ")
-                        .replace("-local", "")
-                        .replace("-network", " (HD)")
-                        .replace("\"", "")
-                    """{"name":"${v.name}","label":"$label"}"""
-                }
-            return "[${list.joinToString(",")}]"
+            return """[{"name":"piper","label":"Piper Offline Neural"},{"name":"system","label":"System Built-in Voice"}]"""
         }
 
         @JavascriptInterface
         fun setVoiceByName(voiceName: String) {
-            if (voiceName.isBlank()) {
-                tts?.language = Locale.getDefault()
-                return
-            }
-            tts?.voices?.firstOrNull { it.name == voiceName }?.let {
-                tts?.voice = it
-            }
+            selectedEngine = if (voiceName == "system") "system" else "piper"
         }
     }
 }
