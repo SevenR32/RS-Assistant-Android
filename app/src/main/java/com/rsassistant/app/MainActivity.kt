@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         private fun tryCalculate(raw: String): String? {
-           val expr = raw.lowercase(Locale.getDefault())
+            val expr = raw.lowercase(Locale.getDefault())
                 .replace(Regex("""(?:square\s*root|squre\s*root|sq\s*root|root)\s*(?:of\s*)?(\d+(?:\.\d+)?)"""), "sqrt($1)")
                 .replace(Regex("""√\s*(\d+(?:\.\d+)?)"""), "sqrt($1)")
                 .replace(Regex("""√\s*\(([^)]+)\)"""), "sqrt($1)")
@@ -390,85 +390,81 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             fun peek(): Char = if (pos < expr.length) expr[pos] else '\u0000'
             fun consume(): Char = expr[pos++]
 
-            lateinit var parseExpression: () -> BigDecimal
-            lateinit var parseFactor: () -> BigDecimal
-
-            fun parsePower(): BigDecimal {
-                var base = parseFactor()
-                if (peek() == '^') {
-                    consume()
-                    val exp = parsePower()
-                    val expDouble = exp.toDouble()
-                    base = if (exp.stripTrailingZeros().scale() <= 0 && expDouble in 0.0..1000.0) {
-                        base.pow(exp.intValueExact(), mc)
-                    } else {
-                        BigDecimal(base.toDouble().pow(expDouble), mc)
+            class Parser {
+                fun parseExpression(): BigDecimal {
+                    var v = parseTerm()
+                    while (true) {
+                        v = when (peek()) {
+                            '+' -> { consume(); v.add(parseTerm(), mc) }
+                            '-' -> { consume(); v.subtract(parseTerm(), mc) }
+                            else -> return v
+                        }
                     }
                 }
-                return base
-            }
 
-            fun parseTerm(): BigDecimal {
-                var v = parsePower()
-                while (true) {
-                    v = when (peek()) {
-                        '*' -> { consume(); v.multiply(parsePower(), mc) }
-                        '/' -> { consume(); v.divide(parsePower(), mc) }
-                        '%' -> { consume(); v.remainder(parsePower(), mc) }
-                        else -> return v
+                fun parseTerm(): BigDecimal {
+                    var v = parsePower()
+                    while (true) {
+                        v = when (peek()) {
+                            '*' -> { consume(); v.multiply(parsePower(), mc) }
+                            '/' -> { consume(); v.divide(parsePower(), mc) }
+                            '%' -> { consume(); v.remainder(parsePower(), mc) }
+                            else -> return v
+                        }
                     }
                 }
-            }
 
-            parseExpression = {
-                var v = parseTerm()
-                while (true) {
-                    v = when (peek()) {
-                        '+' -> { consume(); v.add(parseTerm(), mc) }
-                        '-' -> { consume(); v.subtract(parseTerm(), mc) }
-                        else -> return@parseExpression v
+                fun parsePower(): BigDecimal {
+                    var base = parseFactor()
+                    if (peek() == '^') {
+                        consume()
+                        val exp = parsePower()
+                        val expDouble = exp.toDouble()
+                        base = if (exp.stripTrailingZeros().scale() <= 0 && expDouble in 0.0..1000.0) {
+                            base.pow(exp.intValueExact(), mc)
+                        } else {
+                            BigDecimal(base.toDouble().pow(expDouble), mc)
+                        }
                     }
+                    return base
                 }
-                @Suppress("UNREACHABLE_CODE")
-                v
-            }
 
-            parseFactor = {
-                if (peek() == '+') {
-                    consume()
-                    parseFactor()
-                } else if (peek() == '-') {
-                    consume()
-                    parseFactor().negate()
-                } else if (peek() == '(') {
-                    consume()
-                    val v = parseExpression()
-                    if (peek() == ')') consume()
-                    v
-                } else if (peek().isLetter()) {
-                    val start = pos
-                    while (peek().isLetter()) consume()
-                    val func = expr.substring(start, pos)
-                    val arg = parseFactor().toDouble()
-                    val res = when (func) {
-                        "sqrt" -> sqrt(arg)
-                        "sin" -> sin(Math.toRadians(arg))
-                        "cos" -> cos(Math.toRadians(arg))
-                        "tan" -> tan(Math.toRadians(arg))
-                        "log" -> log10(arg)
-                        "ln" -> ln(arg)
-                        else -> throw IllegalArgumentException("Unknown function: $func")
+                fun parseFactor(): BigDecimal {
+                    if (peek() == '+') { consume(); return parseFactor() }
+                    if (peek() == '-') { consume(); return parseFactor().negate() }
+
+                    if (peek() == '(') {
+                        consume()
+                        val v = parseExpression()
+                        if (peek() == ')') consume()
+                        return v
                     }
-                    BigDecimal(res, mc)
-                } else {
+
+                    if (peek().isLetter()) {
+                        val start = pos
+                        while (peek().isLetter()) consume()
+                        val func = expr.substring(start, pos)
+                        val arg = parseFactor().toDouble()
+                        val res = when (func) {
+                            "sqrt" -> sqrt(arg)
+                            "sin" -> sin(Math.toRadians(arg))
+                            "cos" -> cos(Math.toRadians(arg))
+                            "tan" -> tan(Math.toRadians(arg))
+                            "log" -> log10(arg)
+                            "ln" -> ln(arg)
+                            else -> throw IllegalArgumentException("Unknown function: $func")
+                        }
+                        return BigDecimal(res, mc)
+                    }
+
                     val start = pos
                     while (peek().isDigit() || peek() == '.') consume()
                     if (start == pos) throw IllegalArgumentException("Unexpected char: ${peek()}")
-                    BigDecimal(expr.substring(start, pos), mc)
+                    return BigDecimal(expr.substring(start, pos), mc)
                 }
             }
 
-            val result = parseExpression()
+            val result = Parser().parseExpression()
             if (pos < expr.length) throw IllegalArgumentException("Trailing chars")
             return result
         }
