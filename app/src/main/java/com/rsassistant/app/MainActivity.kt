@@ -162,16 +162,24 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts?.stop()
 
         if (selectedEngine == "system") {
+            // Personality 2: Bright, faster System voice
+            tts?.setPitch(1.35f)
+            tts?.setSpeechRate((currentRate * 1.15f).coerceIn(0.5f, 2.0f))
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             return
         }
 
-        val started = offlineTts?.speak(text, currentRate) {
+        // Personality 1: Calm, deeper Piper neural voice (with deeper fallback)
+        val started = offlineTts?.speak(text, (currentRate * 0.92f).coerceIn(0.5f, 2.0f)) {
             runOnUiThread {
+                tts?.setPitch(0.8f)
+                tts?.setSpeechRate((currentRate * 0.9f).coerceIn(0.5f, 2.0f))
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             }
         } == true
         if (!started) {
+            tts?.setPitch(0.8f)
+            tts?.setSpeechRate((currentRate * 0.9f).coerceIn(0.5f, 2.0f))
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }
     }
@@ -181,34 +189,35 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun processCommand(message: String): String {
             val lower = message.trim().lowercase(Locale.getDefault())
             val calcResult = tryCalculate(lower)
+            val isFriend = selectedEngine == "system"
 
             val reply = when {
                 lower in listOf("hi", "hello", "hey", "hii", "yo", "namaste") ->
-                    "Hi! How can I help you today?"
+                    if (isFriend) "Hey! Great to hear from you. What's up?" else "Hello. How may I assist you today?"
                 lower.contains("good morning") ->
-                    "Good morning! Ready to help whenever you need."
+                    if (isFriend) "Good morning! Hope you have an awesome day." else "Good morning. Systems are ready."
                 lower.contains("good afternoon") ->
-                    "Good afternoon! What can I do for you?"
+                    if (isFriend) "Good afternoon! How's your day going so far?" else "Good afternoon. How can I help?"
                 lower.contains("good evening") ->
-                    "Good evening! How's your day going?"
+                    if (isFriend) "Good evening! Winding down for the day?" else "Good evening. Ready for your command."
                 lower.contains("good night") ->
-                    "Good night! Sleep well."
+                    if (isFriend) "Good night! Get some great rest." else "Good night. Standing by."
                 lower in listOf("ok", "okay", "alright", "got it", "nice", "good", "cool", "hmm", "yes", "yeah") ->
-                    listOf(
-                        "Got it! Let me know what's next.",
-                        "Sounds good!",
-                        "Alright, I'm here if you need anything else."
-                    ).random()
+                    if (isFriend) {
+                        listOf("Awesome, let me know what's next!", "Sounds good!").random()
+                    } else {
+                        listOf("Understood.", "Acknowledged. Ready for the next task.").random()
+                    }
                 lower.contains("thank") ->
-                    listOf("You're welcome!", "Anytime!", "Happy to help.").random()
+                    if (isFriend) listOf("Anytime!", "No problem at all!").random() else "You are welcome."
                 lower.contains("bye") || lower.contains("see you") ->
-                    "See you soon!"
+                    if (isFriend) "Catch you later!" else "Goodbye."
                 lower.contains("who are you") || lower.contains("your name") ->
-                    "I am RS-Assistant, your personal Android assistant."
+                    if (isFriend) "I'm RS-Assistant, your friendly companion." else "I am RS-Assistant, your personal offline assistant."
                 lower.contains("how are you") ->
-                    "I'm doing great and ready to help. How are you?"
+                    if (isFriend) "I'm doing awesome! How about you?" else "All systems are operating normally."
                 lower.contains("can do it") || lower.contains("good job") || lower.contains("smart") ->
-                    "Thanks! Always getting better."
+                    if (isFriend) "Thanks, appreciate that!" else "Thank you. Glad to be of help."
                 lower.contains("time") || lower.contains("teme") || lower.contains("tym") ->
                     "It is ${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())}."
                 lower.contains("date") || lower.contains("today") || lower.contains("what day") ->
@@ -232,11 +241,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads."
                     ).random()
                 calcResult != null ->
-                    "The answer is $calcResult."
+                    if (isFriend) "That comes out to $calcResult!" else "The answer is $calcResult."
                 isQuestion(lower) ->
-                    "I don't know."
+                    if (isFriend) "Not sure about that one yet—I'm offline right now." else "I do not have that information while offline."
                 else ->
-                    "I am unable to do this or am not prepared to do this."
+                    if (isFriend) "I can't do that just yet, sorry!" else "I am unable to perform that action right now."
             }
 
             speakText(reply, "rs_reply")
@@ -354,12 +363,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun speakTest(text: String) {
-            speakText(text, "rs_test")
+            val testLine = if (selectedEngine == "system") {
+                "Hey! This is your bright and friendly voice."
+            } else {
+                text
+            }
+            speakText(testLine, "rs_test")
         }
 
         @JavascriptInterface
         fun getAvailableVoices(): String {
-            return """[{"name":"piper","label":"Piper Offline Neural"},{"name":"system","label":"System Built-in Voice"}]"""
+            return """[{"name":"piper","label":"Calm & Deep (Piper / Assistant)"},{"name":"system","label":"Bright & Fast (System / Friend)"}]"""
         }
 
         @JavascriptInterface
