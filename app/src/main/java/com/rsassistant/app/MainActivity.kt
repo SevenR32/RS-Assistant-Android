@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -24,9 +25,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.math.BigDecimal
+import java.math.MathContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -34,7 +44,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var offlineTts: OfflineTtsManager? = null
     private var currentRate: Float = 1.0f
-    private var selectedEngine: String = "piper"
+    private var selectedEngine: String = "male"
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val speechLauncher = registerForActivityResult(
@@ -157,29 +167,54 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 
+    private fun pickVoiceByGender(wantFemale: Boolean): Voice? {
+        val enVoices = tts?.voices
+            ?.filter { it.locale.language == "en" }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        if (enVoices.isEmpty()) return null
+
+        val femaleHints = listOf(
+            "female", "sfg", "tpc", "samantha", "karen", "moira",
+            "zira", "aria", "jenny", "en-us-x-sfg", "en-gb-x-gba", "en-in-x-ene"
+        )
+        val maleHints = listOf(
+            "male", "iom", "tpd", "daniel", "david", "mark",
+            "guy", "en-us-x-iom", "en-gb-x-gbb", "en-in-x-end"
+        )
+
+        val hints = if (wantFemale) femaleHints else maleHints
+        return enVoices.firstOrNull { v ->
+            val n = v.name.lowercase(Locale.getDefault())
+            hints.any { n.contains(it) }
+        } ?: if (wantFemale) enVoices.last() else enVoices.first()
+    }
+
     private fun speakText(text: String, utteranceId: String) {
         offlineTts?.stop()
         tts?.stop()
 
-        if (selectedEngine == "system") {
-            // Personality 2: Bright, faster System voice
-            tts?.setPitch(1.35f)
-            tts?.setSpeechRate((currentRate * 1.15f).coerceIn(0.5f, 2.0f))
+        if (selectedEngine == "female") {
+            pickVoiceByGender(wantFemale = true)?.let { tts?.voice = it }
+            tts?.setPitch(1.25f)
+            tts?.setSpeechRate((currentRate * 1.08f).coerceIn(0.5f, 2.0f))
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             return
         }
 
-        // Personality 1: Calm, deeper Piper neural voice (with deeper fallback)
-        val started = offlineTts?.speak(text, (currentRate * 0.92f).coerceIn(0.5f, 2.0f)) {
+        // Male voice: try offline Piper first, otherwise use male Android TTS fallback
+        val started = offlineTts?.speak(text, (currentRate * 0.95f).coerceIn(0.5f, 2.0f)) {
             runOnUiThread {
-                tts?.setPitch(0.8f)
-                tts?.setSpeechRate((currentRate * 0.9f).coerceIn(0.5f, 2.0f))
+                pickVoiceByGender(wantFemale = false)?.let { tts?.voice = it }
+                tts?.setPitch(0.85f)
+                tts?.setSpeechRate((currentRate * 0.95f).coerceIn(0.5f, 2.0f))
                 tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
             }
         } == true
         if (!started) {
-            tts?.setPitch(0.8f)
-            tts?.setSpeechRate((currentRate * 0.9f).coerceIn(0.5f, 2.0f))
+            pickVoiceByGender(wantFemale = false)?.let { tts?.voice = it }
+            tts?.setPitch(0.85f)
+            tts?.setSpeechRate((currentRate * 0.95f).coerceIn(0.5f, 2.0f))
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }
     }
@@ -189,7 +224,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun processCommand(message: String): String {
             val lower = message.trim().lowercase(Locale.getDefault())
             val calcResult = tryCalculate(lower)
-            val isFriend = selectedEngine == "system"
+            val isFriend = selectedEngine == "female"
 
             val reply = when {
                 lower in listOf("hi", "hello", "hey", "hii", "yo", "namaste") ->
@@ -248,7 +283,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     if (isFriend) "I can't do that just yet, sorry!" else "I am unable to perform that action right now."
             }
 
-            speakText(reply, "rs_reply")
+            // Avoid making TTS read out huge 40+ digit numbers aloud
+            val spokenReply = if (calcResult != null && calcResult.length > 25) {
+                if (isFriend) "That's a huge number! I put the exact answer on your screen." else "The exact answer is displayed on your screen."
+            } else {
+                reply
+            }
+
+            speakText(spokenReply, "rs_reply")
             return reply
         }
 
@@ -306,24 +348,129 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        private fun tryCalculate(expr: String): String? {
-            val match = Regex("""(-?\d+(?:\.\d+)?)\s*([\+\-\*x/])\s*(-?\d+(?:\.\d+)?)""")
-                .find(expr) ?: return null
-            val a = match.groupValues[1].toDoubleOrNull() ?: return null
-            val op = match.groupValues[2]
-            val b = match.groupValues[3].toDoubleOrNull() ?: return null
-            val result = when (op) {
-                "+" -> a + b
-                "-" -> a - b
-                "*", "x" -> a * b
-                "/" -> if (b != 0.0) a / b else return "undefined (cannot divide by zero)"
-                else -> return null
+        private fun tryCalculate(raw: String): String? {
+           val expr = raw.lowercase(Locale.getDefault())
+                .replace(Regex("""(?:square\s*root|squre\s*root|sq\s*root|root)\s*(?:of\s*)?(\d+(?:\.\d+)?)"""), "sqrt($1)")
+                .replace(Regex("""√\s*(\d+(?:\.\d+)?)"""), "sqrt($1)")
+                .replace(Regex("""√\s*\(([^)]+)\)"""), "sqrt($1)")
+                .replace("what is", "")
+                .replace("what id", "")
+                .replace("calculate", "")
+                .replace("solve", "")
+                .replace("equals", "")
+                .replace("plus", "+")
+                .replace("minus", "-")
+                .replace("times", "*")
+                .replace("multiplied by", "*")
+                .replace("divided by", "/")
+                .replace("x", "*")
+                .replace("×", "*")
+                .replace("÷", "/")
+                .replace("pi", Math.PI.toString())
+                .replace("?", "")
+                .replace(",", "")
+                .replace("\\s+".toRegex(), "")
+
+            if (!expr.any { it.isDigit() }) return null
+            if (!Regex("""^[0-9+\-*/^().%a-z]+$""").matches(expr)) return null
+            if (!Regex("""[+\-*/^%(]|sqrt|sin|cos|tan|log|ln""").containsMatchIn(expr)) return null
+
+            return try {
+                val result = evalBigMath(expr)
+                result.stripTrailingZeros().toPlainString()
+            } catch (_: Exception) {
+                null
             }
-            return if (result % 1.0 == 0.0) {
-                result.toLong().toString()
-            } else {
-                String.format(Locale.getDefault(), "%.2f", result)
+        }
+
+        private fun evalBigMath(expr: String): BigDecimal {
+            val mc = MathContext(40)
+            var pos = 0
+
+            fun peek(): Char = if (pos < expr.length) expr[pos] else '\u0000'
+            fun consume(): Char = expr[pos++]
+
+            lateinit var parseExpression: () -> BigDecimal
+            lateinit var parseFactor: () -> BigDecimal
+
+            fun parsePower(): BigDecimal {
+                var base = parseFactor()
+                if (peek() == '^') {
+                    consume()
+                    val exp = parsePower()
+                    val expDouble = exp.toDouble()
+                    base = if (exp.stripTrailingZeros().scale() <= 0 && expDouble in 0.0..1000.0) {
+                        base.pow(exp.intValueExact(), mc)
+                    } else {
+                        BigDecimal(base.toDouble().pow(expDouble), mc)
+                    }
+                }
+                return base
             }
+
+            fun parseTerm(): BigDecimal {
+                var v = parsePower()
+                while (true) {
+                    v = when (peek()) {
+                        '*' -> { consume(); v.multiply(parsePower(), mc) }
+                        '/' -> { consume(); v.divide(parsePower(), mc) }
+                        '%' -> { consume(); v.remainder(parsePower(), mc) }
+                        else -> return v
+                    }
+                }
+            }
+
+            parseExpression = {
+                var v = parseTerm()
+                while (true) {
+                    v = when (peek()) {
+                        '+' -> { consume(); v.add(parseTerm(), mc) }
+                        '-' -> { consume(); v.subtract(parseTerm(), mc) }
+                        else -> return@parseExpression v
+                    }
+                }
+                @Suppress("UNREACHABLE_CODE")
+                v
+            }
+
+            parseFactor = {
+                if (peek() == '+') {
+                    consume()
+                    parseFactor()
+                } else if (peek() == '-') {
+                    consume()
+                    parseFactor().negate()
+                } else if (peek() == '(') {
+                    consume()
+                    val v = parseExpression()
+                    if (peek() == ')') consume()
+                    v
+                } else if (peek().isLetter()) {
+                    val start = pos
+                    while (peek().isLetter()) consume()
+                    val func = expr.substring(start, pos)
+                    val arg = parseFactor().toDouble()
+                    val res = when (func) {
+                        "sqrt" -> sqrt(arg)
+                        "sin" -> sin(Math.toRadians(arg))
+                        "cos" -> cos(Math.toRadians(arg))
+                        "tan" -> tan(Math.toRadians(arg))
+                        "log" -> log10(arg)
+                        "ln" -> ln(arg)
+                        else -> throw IllegalArgumentException("Unknown function: $func")
+                    }
+                    BigDecimal(res, mc)
+                } else {
+                    val start = pos
+                    while (peek().isDigit() || peek() == '.') consume()
+                    if (start == pos) throw IllegalArgumentException("Unexpected char: ${peek()}")
+                    BigDecimal(expr.substring(start, pos), mc)
+                }
+            }
+
+            val result = parseExpression()
+            if (pos < expr.length) throw IllegalArgumentException("Trailing chars")
+            return result
         }
 
         private fun isQuestion(text: String): Boolean {
@@ -363,8 +510,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun speakTest(text: String) {
-            val testLine = if (selectedEngine == "system") {
-                "Hey! This is your bright and friendly voice."
+            val testLine = if (selectedEngine == "female") {
+                "Hey! This is your friendly female voice speaking."
             } else {
                 text
             }
@@ -373,12 +520,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun getAvailableVoices(): String {
-            return """[{"name":"piper","label":"Calm & Deep (Piper / Assistant)"},{"name":"system","label":"Bright & Fast (System / Friend)"}]"""
+            return """[{"name":"male","label":"Male Voice (Assistant)"},{"name":"female","label":"Female Voice (Friend)"}]"""
         }
 
         @JavascriptInterface
         fun setVoiceByName(voiceName: String) {
-            selectedEngine = if (voiceName == "system") "system" else "piper"
+            selectedEngine = if (voiceName == "female") "female" else "male"
         }
     }
 }
